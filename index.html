@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POS Kasir Sembako (PWA)</title>
+  <meta name="theme-color" content="#0f766e" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f766e; }
+    iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+  </style>
+</head>
+<body>
+  <iframe id="gasFrame" allow="camera; microphone; bluetooth"></iframe>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEU4oeNm-x-vqxHGpBjFxICAHO5e01aPUVLwioYHMg9KbJ_7XQojRHB9dZ2jS8CSCD/exec';
+    document.getElementById('gasFrame').src = GAS_WEB_APP_URL;
+
+    // 1. INLINE PWA MANIFEST (Bisa di-install ke Home Screen Android)
+    const manifest = {
+      name: 'POS Kasir Toko Sembako',
+      short_name: 'POS Sembako',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#0f766e',
+      theme_color: '#0f766e',
+      icons: [{
+        src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="56%" font-size="68" text-anchor="middle" fill="white">🛒</text></svg>'),
+        sizes: '192x192', type: 'image/svg+xml'
+      }]
+    };
+    const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(mBlob);
+    document.head.appendChild(link);
+
+    // 2. INLINE SERVICE WORKER
+    if ('serviceWorker' in navigator) {
+      const swCode = "self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));";
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }
+
+    // 3. BRIDGE RAWBT THERMAL PRINTER DARI IFRAME
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (data && data.type === 'PRINT_RAWBT' && data.text) {
+        const b64 = btoa(unescape(encodeURIComponent(data.text)));
+        window.location.href = 'rawbt:base64,' + b64;
+      }
+    });
+  </script>
+</body>
+</html>
