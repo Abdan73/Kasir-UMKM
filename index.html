@@ -25,7 +25,7 @@
     --muted:#64748b;
     --accent:#0f766e;
     --accent-soft:#ccfbf1;
-    --ok:#0f7a4a;
+    --ok:#16a34a;
     --warn:#d97706;
     --err:#dc2626;
     --shell-bg:#0f766e;
@@ -89,7 +89,7 @@
   #netToast{
     display:none;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     background:#1f2937;color:#fff;font-size:12px;font-weight:700;
-    padding:9px 16px;border-radius:99px;z-index:280;
+    padding:9px 16px;border-radius:99px;z-index:320;
     box-shadow:0 6px 20px rgba(0,0,0,.28);white-space:nowrap;
     border:1px solid rgba(255,255,255,.16);
     max-width:92vw;overflow:hidden;text-overflow:ellipsis;
@@ -124,88 +124,73 @@
     height:calc(100dvh - env(safe-area-inset-top) - 54px);
   }
 
+  /* IKON BLUETOOTH: tanpa latar belakang, bisa digeser bebas (drag) */
   #btTab{
     position:fixed;
     z-index:260;
-    width:44px;height:44px;
+    width:36px;height:36px;
     display:flex;align-items:center;justify-content:center;
-    background:var(--surface);
-    border:1px solid var(--border);
+    background:transparent;
+    border:0;
     border-radius:99px;
     padding:0;
-    color:var(--accent);
-    box-shadow:0 4px 14px rgba(0,0,0,.18);
-    cursor:pointer;
-    transition:color .2s ease, transform .15s ease, background .2s ease;
+    color:var(--warn);
+    cursor:grab;
+    touch-action:none;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));
+    transition:color .2s ease, transform .12s ease;
   }
-  #btTab.pos-top{top:calc(env(safe-area-inset-top) + 12px);right:12px;bottom:auto;left:auto;transform:none}
-  #btTab.pos-bottom{bottom:calc(env(safe-area-inset-bottom) + 14px);right:14px;top:auto;left:auto;transform:none}
-  #btTab.pos-right{top:50%;right:6px;bottom:auto;left:auto;transform:translateY(-50%)}
-  #btTab.pos-left{top:50%;left:6px;bottom:auto;right:auto;transform:translateY(-50%)}
-  #btTab svg{width:22px;height:22px;display:block}
-  #btTab .btDot{
-    position:absolute;top:5px;right:5px;
-    width:9px;height:9px;border-radius:50%;
-    background:var(--warn);border:2px solid var(--surface);
-  }
+  #btTab.dragging{cursor:grabbing;transform:scale(1.12)}
+  #btTab svg{width:22px;height:22px;display:block;pointer-events:none}
   #btTab.connected{color:var(--ok)}
-  #btTab.connected .btDot{background:#22c55e}
-  #btTab:active{opacity:.85}
 
+  /* Backdrop & Modal Pairing Modern */
   #btBackdrop{
     display:none;position:fixed;inset:0;
-    background:rgba(0,0,0,.35);z-index:265;
+    background:rgba(15,23,42,.52);
+    backdrop-filter:blur(4px);
+    z-index:290;
+    align-items:center;justify-content:center;
+    padding:16px;
   }
-  #btBackdrop.show{display:block}
+  #btBackdrop.show{display:flex}
 
-  #btDrawer{
-    position:fixed;
-    top:env(safe-area-inset-top);
-    bottom:env(safe-area-inset-bottom);
-    width:min(296px,84vw);
+  #btModal{
+    width:min(400px,100%);
     background:var(--surface);color:var(--text);
-    z-index:270;
-    padding:16px 14px;
-    box-shadow:0 12px 36px rgba(0,0,0,.3);
-    display:flex;flex-direction:column;gap:10px;
-    transition:transform .24s cubic-bezier(.22,.8,.36,1);
-    overflow-y:auto;
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 24px 60px rgba(0,0,0,.35);
+    display:flex;flex-direction:column;gap:12px;
+    animation:modalPop .18s ease-out;
   }
-  #btDrawer.side-right{
-    right:0;border-left:1px solid var(--border);
-    border-radius:16px 0 0 16px;transform:translateX(105%);
+  @keyframes modalPop{
+    from{opacity:0;transform:translateY(10px) scale(.98)}
+    to{opacity:1;transform:translateY(0) scale(1)}
   }
-  #btDrawer.side-right.open{transform:translateX(0)}
-  #btDrawer.side-left{
-    left:0;border-right:1px solid var(--border);
-    border-radius:0 16px 16px 0;transform:translateX(-105%);
-  }
-  #btDrawer.side-left.open{transform:translateX(0)}
-
-  .btDrawerHead{
+  .btModalHead{
     display:flex;justify-content:space-between;align-items:center;
-    padding-bottom:8px;border-bottom:1px solid var(--border);
+    padding-bottom:10px;border-bottom:1px solid var(--border);
   }
-  .btDrawerHead b{font-size:14px;color:var(--text)}
-  .btDrawerHead button{
+  .btModalTitle{display:flex;align-items:center;gap:10px}
+  .btBadgeIcon{
+    width:36px;height:36px;border-radius:10px;
+    background:var(--accent-soft);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .btModalHead b{font-size:15px;display:block}
+  .btModalHead small{font-size:11px;color:var(--muted)}
+  .btCloseBtn{
     background:var(--surface2);color:var(--text);border:1px solid var(--border);
-    width:30px;height:30px;border-radius:50%;
-    font-weight:800;font-size:14px;cursor:pointer;
+    width:32px;height:32px;border-radius:99px;font-weight:800;font-size:14px;cursor:pointer;
   }
-  #btDrawerStatus{
-    font-size:12px;color:var(--text);
+  #btModalStatus{
+    font-size:12px;line-height:1.5;
     background:var(--surface2);border:1px solid var(--border);
-    border-radius:12px;padding:10px 12px;line-height:1.45;
+    border-radius:12px;padding:11px 12px;
   }
-  .btPosSwitch{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
-    background:var(--surface2);padding:4px;border-radius:10px;border:1px solid var(--border);
-  }
-  .btPosSwitch button{
-    border:0;border-radius:7px;padding:7px 4px;
-    font-size:11px;font-weight:700;background:transparent;color:var(--muted);cursor:pointer;
-  }
-  .btPosSwitch button.active{background:var(--accent);color:#fff}
+  .btGrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .btActBtn{
     width:100%;border:0;border-radius:10px;
     padding:11px 12px;font-size:12px;font-weight:800;
@@ -214,18 +199,18 @@
   .btActBtn.green{background:var(--ok)}
   .btActBtn.gray{background:#475569}
   .btActBtn.red{background:var(--err)}
+  .btActBtn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
   .btActBtn:active{transform:scale(.98)}
   .btInput{
-    width:100%;padding:9px 10px;border:1px solid var(--border);
+    width:100%;padding:10px 11px;border:1px solid var(--border);
     border-radius:10px;font-size:12px;outline:none;
     background:var(--surface2);color:var(--text);
   }
-  .btDrawerFoot{
-    margin-top:auto;padding-top:10px;border-top:1px solid var(--border);text-align:center;
+  .btModalFoot{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding-top:8px;border-top:1px solid var(--border);font-size:11px;
   }
-  .btDrawerFoot a{
-    font-size:11px;font-weight:700;color:var(--muted);text-decoration:underline;
-  }
+  .btModalFoot a{color:var(--muted);font-weight:700;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -240,44 +225,52 @@
 
 <div id="netToast"></div>
 
-<button type="button" id="btTab" class="pos-bottom" onclick="toggleBtDrawer()" title="Printer Bluetooth">
+<!-- IKON BLUETOOTH (TANPA LATAR BELAKANG, BISA DI-DRAG BEBAS) -->
+<button type="button" id="btTab" title="Geser atau tap untuk pairing Bluetooth">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M7 7l10 10-5 5V2l5 5L7 17"/>
   </svg>
-  <span class="btDot"></span>
 </button>
 
-<div id="btBackdrop" onclick="toggleBtDrawer(false)"></div>
+<!-- MODAL PAIRING MODERN -->
+<div id="btBackdrop" onclick="if(event.target===this)toggleBtModal(false)">
+  <div id="btModal" role="dialog" aria-modal="true" aria-label="Pairing Printer Bluetooth">
+    <div class="btModalHead">
+      <div class="btModalTitle">
+        <div class="btBadgeIcon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 7l10 10-5 5V2l5 5L7 17"/>
+          </svg>
+        </div>
+        <div>
+          <b>Bridge Printer Bluetooth</b>
+          <small>Web Bluetooth ESC/POS</small>
+        </div>
+      </div>
+      <button type="button" class="btCloseBtn" onclick="toggleBtModal(false)">✕</button>
+    </div>
 
-<aside id="btDrawer" class="side-right" aria-label="Laci Printer Bluetooth">
-  <div class="btDrawerHead">
-    <b>Printer Bluetooth</b>
-    <button type="button" onclick="toggleBtDrawer(false)">✕</button>
-  </div>
-  <div id="btDrawerStatus">Status: Belum terhubung</div>
-  <div style="display:flex;flex-direction:column;gap:4px">
-    <small style="font-size:11px;font-weight:700;color:var(--muted)">Posisi Ikon Bluetooth</small>
-    <div class="btPosSwitch">
-      <button type="button" id="btnPosTop" onclick="setIconPos('top')">Atas</button>
-      <button type="button" id="btnPosBottom" class="active" onclick="setIconPos('bottom')">Bawah</button>
-      <button type="button" id="btnPosLeft" onclick="setIconPos('left')">Kiri</button>
-      <button type="button" id="btnPosRight" onclick="setIconPos('right')">Kanan</button>
+    <div id="btModalStatus">Status: Belum terhubung</div>
+
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <label for="btFilterName" style="font-size:11px;font-weight:700;color:var(--muted)">Filter Nama Printer (opsional)</label>
+      <input id="btFilterName" class="btInput" type="text" placeholder="Contoh: RPP, PRJ, MPT, Thermal"
+        oninput="saveBtFilterName(this.value)">
+    </div>
+
+    <div class="btGrid2">
+      <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan</button>
+      <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak</button>
+      <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
+      <button type="button" class="btActBtn red" onclick="widgetForgetBt()">Lupakan</button>
+    </div>
+
+    <div class="btModalFoot">
+      <button type="button" class="btActBtn ghost" style="padding:7px 10px;width:auto" onclick="resetBtPosition()">Reset Posisi Ikon</button>
+      <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">RawBT Cadangan</a>
     </div>
   </div>
-  <div style="display:flex;flex-direction:column;gap:4px">
-    <label for="btFilterName" style="font-size:11px;font-weight:700;color:var(--muted)">Cari Nama Printer (opsional)</label>
-    <input id="btFilterName" class="btInput" type="text" placeholder="Contoh: RPP, PRJ, MPT, Thermal"
-      oninput="saveBtFilterName(this.value)">
-    <small style="font-size:10px;color:var(--muted)">Kosongkan untuk filter otomatis, atau isi sebagian nama printer.</small>
-  </div>
-  <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
-  <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak Struk</button>
-  <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
-  <button type="button" class="btActBtn red" onclick="widgetForgetBt()">Lupakan &amp; Putuskan</button>
-  <div class="btDrawerFoot">
-    <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">Pasang RawBT (Cadangan)</a>
-  </div>
-</aside>
+</div>
 
 <div id="shellBg">
   <b id="shellTitle">POS KASIR SEMBAKO</b>
@@ -314,9 +307,14 @@
     BRAND_STATE.title = cfg.title || BRAND_STATE.title;
     BRAND_STATE.shortName = cfg.shortName || BRAND_STATE.shortName;
     BRAND_STATE.themeColor = cfg.themeColor || BRAND_STATE.themeColor;
-    BRAND_STATE.iconUrl = cfg.iconUrl || BRAND_STATE.iconUrl;
+    if(cfg.iconUrl && (cfg.iconUrl.indexOf('data:image/') === 0 || /^https?:\/\//i.test(cfg.iconUrl))){
+      BRAND_STATE.iconUrl = cfg.iconUrl;
+    }
 
     document.title = BRAND_STATE.title;
+    var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if(appleTitle) appleTitle.setAttribute('content', BRAND_STATE.shortName);
+
     var st = document.getElementById('shellTitle');
     if(st) st.textContent = BRAND_STATE.title.toUpperCase();
     var it = document.getElementById('installTitle');
@@ -326,11 +324,7 @@
     if(fav) fav.href = BRAND_STATE.iconUrl;
 
     var box = document.getElementById('installIconBox');
-    if(box){
-      if(BRAND_STATE.iconUrl.indexOf('data:image/') === 0 || /^https?:\/\//i.test(BRAND_STATE.iconUrl)){
-        box.innerHTML = '<img src="' + BRAND_STATE.iconUrl + '" alt="Icon">';
-      }
-    }
+    if(box) box.innerHTML = '<img src="' + BRAND_STATE.iconUrl + '" alt="Icon">';
 
     document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
       if(!m.getAttribute('media')) m.setAttribute('content', BRAND_STATE.themeColor);
@@ -364,8 +358,7 @@
 
   try{
     var savedBrand = JSON.parse(localStorage.getItem(BRAND_KEY) || 'null');
-    if(savedBrand) applyBranding(savedBrand, false);
-    else applyBranding(BRAND_STATE, false);
+    applyBranding(savedBrand || BRAND_STATE, false);
   }catch(e){ applyBranding(BRAND_STATE, false); }
 
   function sembunyikanProgres(){
@@ -382,17 +375,6 @@
       postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name);
     }, 800);
   });
-  try{
-    if(localStorage.getItem('posSembakoFrameOk') && shellStatus){
-      shellStatus.textContent = 'Memuat data kasir...';
-    }
-  }catch(e){}
-  setTimeout(function(){
-    if(shellStatus && !navigator.onLine){
-      shellStatus.textContent = 'Tidak ada internet — memakai data sementara';
-    }
-    sembunyikanProgres();
-  }, 1800);
   setTimeout(sembunyikanProgres, 4500);
 
   function pesanRamahBt(err, defaultMsg){
@@ -407,8 +389,6 @@
 
   function showNetStatus(msg, isOnline, durasiMs){
     if(!netToast) return;
-    netToast.style.pointerEvents = 'none';
-    netToast.style.whiteSpace = 'nowrap';
     netToast.textContent = msg;
     netToast.classList.toggle('online', !!isOnline);
     netToast.classList.add('show');
@@ -418,7 +398,6 @@
 
   window.addEventListener('offline', function(){ showNetStatus('Internet terputus', false, 3000); });
   window.addEventListener('online', function(){ showNetStatus('Internet tersambung kembali', true, 3000); });
-  if(!navigator.onLine) showNetStatus('Internet terputus', false, 3000);
 
   window.addEventListener('beforeinstallprompt', function(e){
     e.preventDefault();
@@ -442,11 +421,91 @@
     banner.style.display = 'none';
   }
 
-  var ICON_POS = 'bottom';
-  try{
-    var savedPos = localStorage.getItem('posSembakoBtPos');
-    if(['top','bottom','left','right'].indexOf(savedPos) !== -1) ICON_POS = savedPos;
-  }catch(e){}
+  // ===== DRAG BEBAS IKON BLUETOOTH =====
+  var BT_POS_KEY = 'posSembakoBtXY';
+  var btTab = document.getElementById('btTab');
+  var dragInfo = { active: false, moved: false, startX: 0, startY: 0, origLeft: 0, origTop: 0 };
+
+  function placeBtIcon(left, top){
+    var maxX = Math.max(8, window.innerWidth - 44);
+    var maxY = Math.max(8, window.innerHeight - 44);
+    var x = Math.min(maxX, Math.max(8, left));
+    var y = Math.min(maxY, Math.max(8, top));
+    btTab.style.left = x + 'px';
+    btTab.style.top = y + 'px';
+    btTab.style.right = 'auto';
+    btTab.style.bottom = 'auto';
+    return { x: x, y: y };
+  }
+
+  function resetBtPosition(){
+    try{ localStorage.removeItem(BT_POS_KEY); }catch(e){}
+    placeBtIcon(window.innerWidth - 54, window.innerHeight - 62);
+    showNetStatus('Posisi ikon Bluetooth direset', true, 2000);
+  }
+
+  (function restoreBtPosition(){
+    try{
+      var saved = JSON.parse(localStorage.getItem(BT_POS_KEY) || 'null');
+      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
+        placeBtIcon(saved.x, saved.y);
+        return;
+      }
+    }catch(e){}
+    placeBtIcon(window.innerWidth - 54, window.innerHeight - 62);
+  })();
+
+  window.addEventListener('resize', function(){
+    var r = btTab.getBoundingClientRect();
+    placeBtIcon(r.left, r.top);
+  });
+
+  btTab.addEventListener('pointerdown', function(e){
+    var r = btTab.getBoundingClientRect();
+    dragInfo.active = true;
+    dragInfo.moved = false;
+    dragInfo.startX = e.clientX;
+    dragInfo.startY = e.clientY;
+    dragInfo.origLeft = r.left;
+    dragInfo.origTop = r.top;
+    btTab.classList.add('dragging');
+    try{ btTab.setPointerCapture(e.pointerId); }catch(err){}
+  });
+
+  btTab.addEventListener('pointermove', function(e){
+    if(!dragInfo.active) return;
+    var dx = e.clientX - dragInfo.startX;
+    var dy = e.clientY - dragInfo.startY;
+    if(Math.hypot(dx, dy) > 6) dragInfo.moved = true;
+    if(dragInfo.moved) placeBtIcon(dragInfo.origLeft + dx, dragInfo.origTop + dy);
+  });
+
+  function finishBtDrag(e){
+    if(!dragInfo.active) return;
+    dragInfo.active = false;
+    btTab.classList.remove('dragging');
+    try{ btTab.releasePointerCapture(e.pointerId); }catch(err){}
+    if(dragInfo.moved){
+      var r = btTab.getBoundingClientRect();
+      var pos = placeBtIcon(r.left, r.top);
+      try{ localStorage.setItem(BT_POS_KEY, JSON.stringify(pos)); }catch(err){}
+    } else {
+      toggleBtModal(true);
+    }
+  }
+  btTab.addEventListener('pointerup', finishBtDrag);
+  btTab.addEventListener('pointercancel', finishBtDrag);
+
+  function toggleBtModal(force){
+    var backdrop = document.getElementById('btBackdrop');
+    if(!backdrop) return;
+    var open = typeof force === 'boolean' ? force : !backdrop.classList.contains('show');
+    backdrop.classList.toggle('show', open);
+    if(open){
+      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      updateBtWidgetUI(isConn, BT_STATE.device && BT_STATE.device.name);
+    }
+  }
 
   function saveBtFilterName(val){
     try{ localStorage.setItem('posSembakoBtFilter', String(val || '').trim()); }catch(e){}
@@ -457,41 +516,6 @@
     if(fInp && savedFilter) fInp.value = savedFilter;
   }catch(e){}
 
-  function setIconPos(pos){
-    ICON_POS = ['top','bottom','left','right'].indexOf(pos) !== -1 ? pos : 'bottom';
-    try{ localStorage.setItem('posSembakoBtPos', ICON_POS); }catch(e){}
-    var tab = document.getElementById('btTab');
-    var drawer = document.getElementById('btDrawer');
-    var isOpen = drawer && drawer.classList.contains('open');
-    if(tab){
-      tab.classList.remove('pos-top','pos-bottom','pos-left','pos-right');
-      tab.classList.add('pos-' + ICON_POS);
-    }
-    var drawerSide = (ICON_POS === 'left') ? 'left' : 'right';
-    if(drawer){
-      drawer.classList.remove('side-left','side-right');
-      drawer.classList.add('side-' + drawerSide);
-      if(isOpen) drawer.classList.add('open');
-    }
-    ['top','bottom','left','right'].forEach(function(p){
-      var b = document.getElementById('btnPos' + p.charAt(0).toUpperCase() + p.slice(1));
-      if(b) b.classList.toggle('active', ICON_POS === p);
-    });
-  }
-
-  function toggleBtDrawer(force){
-    var drawer = document.getElementById('btDrawer');
-    var backdrop = document.getElementById('btBackdrop');
-    if(!drawer || !backdrop) return;
-    var open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
-    drawer.classList.toggle('open', open);
-    backdrop.classList.toggle('show', open);
-    if(open){
-      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
-      updateBtWidgetUI(isConn, BT_STATE.device && BT_STATE.device.name);
-    }
-  }
-
   var BT_STATE = { device: null, characteristic: null };
   var BT_SERVICES = [
     '000018f0-0000-1000-8000-00805f9b34fb',
@@ -501,13 +525,12 @@
   ];
 
   function updateBtWidgetUI(connected, name){
-    var tab = document.getElementById('btTab');
-    var st = document.getElementById('btDrawerStatus');
+    var st = document.getElementById('btModalStatus');
     var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
-    if(tab) tab.classList.toggle('connected', !!connected);
+    btTab.classList.toggle('connected', !!connected);
     if(st){
       st.innerHTML = connected
-        ? 'Status: <b style="color:var(--ok)">Sudah terhubung</b><br>Printer: <b>' + devName + '</b>'
+        ? 'Status: <b style="color:var(--ok)">Terhubung</b><br>Perangkat: <b>' + devName + '</b>'
         : 'Status: <b style="color:var(--warn)">Belum terhubung</b><br>Terakhir: ' + devName;
     }
   }
@@ -571,7 +594,6 @@
     }
   }
 
-  setIconPos(ICON_POS);
   updateBtWidgetUI(false, '');
 
   function onBtDisconnected(){
