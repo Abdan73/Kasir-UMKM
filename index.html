@@ -1,57 +1,674 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>POS Kasir Sembako (PWA)</title>
-  <meta name="theme-color" content="#0f766e" />
-  <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f766e; }
-    iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e242b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="POS Sembako">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<title>POS Kasir Sembako</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#f1f5f9;
+    --surface:#ffffff;
+    --surface2:#f8fafc;
+    --border:#cbd5e1;
+    --text:#0f172a;
+    --muted:#64748b;
+    --accent:#0f766e;
+    --accent-soft:#ccfbf1;
+    --ok:#0f7a4a;
+    --warn:#d97706;
+    --err:#dc2626;
+    --shell-bg:#0f766e;
+    --shell-text:#ffffff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1e242b;
+      --surface:#283039;
+      --surface2:#222931;
+      --border:#374151;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --accent:#14b8a6;
+      --accent-soft:rgba(20,184,166,.16);
+      --shell-bg:#1e242b;
+      --shell-text:#e5e7eb;
+    }
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;height:100dvh;
+    background:var(--bg);color:var(--text);
+    overscroll-behavior-y:auto;
+  }
+  body{
+    -webkit-user-select:none;user-select:none;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  }
+
+  /* Bar progres tipis di bawah status bar */
+  #topProgress{
+    position:fixed;top:env(safe-area-inset-top);left:0;height:3px;width:40%;
+    background:linear-gradient(90deg,var(--accent),#2dd4bf,var(--accent));
+    background-size:200% 100%;
+    z-index:200;
+    animation:slideBar 1.1s linear infinite;
+    transition:opacity .25s ease;
+  }
+  #topProgress.done{opacity:0;pointer-events:none}
+  @keyframes slideBar{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+
+  /* Banner Install PWA */
+  #installBar{
+    display:none;background:var(--surface);color:var(--text);
+    border-bottom:1px solid var(--border);
+    padding:8px 10px;gap:10px;align-items:center;
+    position:fixed;top:env(safe-area-inset-top);left:0;right:0;z-index:100;
+  }
+  #installBar.show{display:flex}
+  #installBar .ico{
+    width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;flex-shrink:0;
+  }
+  #installBar .t{flex:1;line-height:1.2;min-width:0}
+  #installBar .t b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #installBar .t span{font-size:11px;color:var(--muted)}
+  #installBar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:800;font-size:12px;flex-shrink:0;cursor:pointer}
+  #installBar .x{background:transparent;color:var(--muted);font-size:18px;padding:4px 8px}
+
+  /* Notifikasi singkat di bawah */
+  #netToast{
+    display:none;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    background:#1f2937;color:#fff;font-size:12px;font-weight:700;
+    padding:9px 16px;border-radius:99px;z-index:280;
+    box-shadow:0 6px 20px rgba(0,0,0,.28);white-space:nowrap;
+    border:1px solid rgba(255,255,255,.16);
+    max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+    pointer-events:none;
+  }
+  #netToast.show{display:block}
+  #netToast.online{background:var(--ok)}
+
+  /* Lapisan dasar loading */
+  #shellBg{
+    position:fixed;
+    top:env(safe-area-inset-top);left:0;right:0;bottom:env(safe-area-inset-bottom);
+    background:var(--shell-bg);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:8px;color:var(--shell-text);z-index:1;transition:opacity .2s ease;
+  }
+  #shellBg.hide{opacity:0;pointer-events:none}
+  #shellBg b{font-size:18px;letter-spacing:.4px}
+  #shellBg small{font-size:12px;opacity:.85}
+
+  /* Iframe aplikasi GAS */
+  #appFrame{
+    position:fixed;
+    top:env(safe-area-inset-top);
+    left:0;right:0;bottom:0;
+    width:100%;
+    height:calc(100dvh - env(safe-area-inset-top));
+    border:0;display:block;background:transparent;z-index:2;
+    padding-bottom:env(safe-area-inset-bottom);
+    overscroll-behavior-y:auto;touch-action:pan-y;
+  }
+  #appFrame.withBanner{
+    top:calc(env(safe-area-inset-top) + 54px);
+    height:calc(100dvh - env(safe-area-inset-top) - 54px);
+  }
+
+  /* ===== IKON BLUETOOTH (POSISI ATAS / BAWAH / KIRI / KANAN) ===== */
+  #btTab{
+    position:fixed;
+    z-index:260;
+    width:44px;height:44px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:99px;
+    padding:0;
+    color:var(--accent);
+    box-shadow:0 4px 14px rgba(0,0,0,.18);
+    cursor:pointer;
+    transition:color .2s ease, transform .15s ease, background .2s ease;
+  }
+  #btTab.pos-top{top:calc(env(safe-area-inset-top) + 12px);right:12px;bottom:auto;left:auto;transform:none}
+  #btTab.pos-bottom{bottom:calc(env(safe-area-inset-bottom) + 14px);right:14px;top:auto;left:auto;transform:none}
+  #btTab.pos-right{top:50%;right:6px;bottom:auto;left:auto;transform:translateY(-50%)}
+  #btTab.pos-left{top:50%;left:6px;bottom:auto;right:auto;transform:translateY(-50%)}
+  #btTab svg{width:22px;height:22px;display:block}
+  #btTab .btDot{
+    position:absolute;top:5px;right:5px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--warn);border:2px solid var(--surface);
+  }
+  #btTab.connected{color:var(--ok)}
+  #btTab.connected .btDot{background:#22c55e}
+  #btTab:active{opacity:.85}
+
+  /* Backdrop saat laci terbuka */
+  #btBackdrop{
+    display:none;position:fixed;inset:0;
+    background:rgba(0,0,0,.35);z-index:265;
+  }
+  #btBackdrop.show{display:block}
+
+  /* ===== LACI PENGATURAN PRINTER BLUETOOTH ===== */
+  #btDrawer{
+    position:fixed;
+    top:env(safe-area-inset-top);
+    bottom:env(safe-area-inset-bottom);
+    width:min(296px,84vw);
+    background:var(--surface);color:var(--text);
+    z-index:270;
+    padding:16px 14px;
+    box-shadow:0 12px 36px rgba(0,0,0,.3);
+    display:flex;flex-direction:column;gap:10px;
+    transition:transform .24s cubic-bezier(.22,.8,.36,1);
+    overflow-y:auto;
+  }
+  #btDrawer.side-right{
+    right:0;border-left:1px solid var(--border);
+    border-radius:16px 0 0 16px;transform:translateX(105%);
+  }
+  #btDrawer.side-right.open{transform:translateX(0)}
+  #btDrawer.side-left{
+    left:0;border-right:1px solid var(--border);
+    border-radius:0 16px 16px 0;transform:translateX(-105%);
+  }
+  #btDrawer.side-left.open{transform:translateX(0)}
+
+  .btDrawerHead{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-bottom:8px;border-bottom:1px solid var(--border);
+  }
+  .btDrawerHead b{font-size:14px;color:var(--text)}
+  .btDrawerHead button{
+    background:var(--surface2);color:var(--text);border:1px solid var(--border);
+    width:30px;height:30px;border-radius:50%;
+    font-weight:800;font-size:14px;cursor:pointer;
+  }
+  #btDrawerStatus{
+    font-size:12px;color:var(--text);
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:12px;padding:10px 12px;line-height:1.45;
+  }
+  .btPosSwitch{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+    background:var(--surface2);padding:4px;border-radius:10px;border:1px solid var(--border);
+  }
+  .btPosSwitch button{
+    border:0;border-radius:7px;padding:7px 4px;
+    font-size:11px;font-weight:700;background:transparent;color:var(--muted);cursor:pointer;
+  }
+  .btPosSwitch button.active{background:var(--accent);color:#fff}
+  .btActBtn{
+    width:100%;border:0;border-radius:10px;
+    padding:11px 12px;font-size:12px;font-weight:800;
+    color:#fff;background:var(--accent);cursor:pointer;
+  }
+  .btActBtn.green{background:var(--ok)}
+  .btActBtn.gray{background:#475569}
+  .btActBtn.red{background:var(--err)}
+  .btActBtn:active{transform:scale(.98)}
+  .btInput{
+    width:100%;padding:9px 10px;border:1px solid var(--border);
+    border-radius:10px;font-size:12px;outline:none;
+    background:var(--surface2);color:var(--text);
+  }
+  .btDrawerFoot{
+    margin-top:auto;padding-top:10px;border-top:1px solid var(--border);text-align:center;
+  }
+  .btDrawerFoot a{
+    font-size:11px;font-weight:700;color:var(--muted);text-decoration:underline;
+  }
+</style>
 </head>
 <body>
-  <iframe id="gasFrame" allow="camera; microphone; bluetooth"></iframe>
+<div id="topProgress"></div>
 
-  <script>
-    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEU4oeNm-x-vqxHGpBjFxICAHO5e01aPUVLwioYHMg9KbJ_7XQojRHB9dZ2jS8CSCD/exec';
-    document.getElementById('gasFrame').src = GAS_WEB_APP_URL;
+<div id="installBar">
+  <div class="ico">POS</div>
+  <div class="t"><b>POS Kasir Sembako</b><span>Install biar full layar &amp; lebih cepat</span></div>
+  <button onclick="installPWA()">INSTALL</button>
+  <button class="x" onclick="tutupBanner()">✕</button>
+</div>
 
-    // 1. INLINE PWA MANIFEST (Bisa di-install ke Home Screen Android)
-    const manifest = {
-      name: 'POS Kasir Toko Sembako',
-      short_name: 'POS Sembako',
-      start_url: './',
-      display: 'standalone',
-      background_color: '#0f766e',
-      theme_color: '#0f766e',
-      icons: [{
-        src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="56%" font-size="68" text-anchor="middle" fill="white">🛒</text></svg>'),
-        sizes: '192x192', type: 'image/svg+xml'
-      }]
-    };
-    const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = URL.createObjectURL(mBlob);
-    document.head.appendChild(link);
+<div id="netToast"></div>
 
-    // 2. INLINE SERVICE WORKER
-    if ('serviceWorker' in navigator) {
-      const swCode = "self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));";
-      const swBlob = new Blob([swCode], { type: 'application/javascript' });
-      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+<!-- IKON BLUETOOTH -->
+<button type="button" id="btTab" class="pos-bottom" onclick="toggleBtDrawer()" title="Printer Bluetooth">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7 7l10 10-5 5V2l5 5L7 17"/>
+  </svg>
+  <span class="btDot"></span>
+</button>
+
+<div id="btBackdrop" onclick="toggleBtDrawer(false)"></div>
+
+<aside id="btDrawer" class="side-right" aria-label="Laci Printer Bluetooth">
+  <div class="btDrawerHead">
+    <b>Printer Bluetooth</b>
+    <button type="button" onclick="toggleBtDrawer(false)">✕</button>
+  </div>
+  <div id="btDrawerStatus">Status: Belum terhubung</div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <small style="font-size:11px;font-weight:700;color:var(--muted)">Posisi Ikon Bluetooth</small>
+    <div class="btPosSwitch">
+      <button type="button" id="btnPosTop" onclick="setIconPos('top')">Atas</button>
+      <button type="button" id="btnPosBottom" class="active" onclick="setIconPos('bottom')">Bawah</button>
+      <button type="button" id="btnPosLeft" onclick="setIconPos('left')">Kiri</button>
+      <button type="button" id="btnPosRight" onclick="setIconPos('right')">Kanan</button>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <label for="btFilterName" style="font-size:11px;font-weight:700;color:var(--muted)">Cari Nama Printer (opsional)</label>
+    <input id="btFilterName" class="btInput" type="text" placeholder="Contoh: RPP, PRJ, MPT, Thermal"
+      oninput="saveBtFilterName(this.value)">
+    <small style="font-size:10px;color:var(--muted)">Kosongkan untuk filter otomatis, atau isi sebagian nama printer.</small>
+  </div>
+  <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
+  <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak Struk</button>
+  <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
+  <button type="button" class="btActBtn red" onclick="widgetDisconnectBt()">Putuskan</button>
+  <div class="btDrawerFoot">
+    <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">Pasang RawBT (Cadangan)</a>
+  </div>
+</aside>
+
+<div id="shellBg">
+  <b>POS KASIR SEMBAKO</b>
+  <small id="shellStatus">Menghubungkan ke kasir...</small>
+</div>
+
+<iframe id="appFrame"
+  src="https://script.google.com/macros/s/AKfycbyEU4oeNm-x-vqxHGpBjFxICAHO5e01aPUVLwioYHMg9KbJ_7XQojRHB9dZ2jS8CSCD/exec"
+  allow="clipboard-write; fullscreen; bluetooth; camera"
+  referrerpolicy="no-referrer">
+</iframe>
+
+<script>
+  var deferredPrompt = null;
+  var banner = document.getElementById('installBar');
+  var frame = document.getElementById('appFrame');
+  var prog = document.getElementById('topProgress');
+  var netToast = document.getElementById('netToast');
+  var netTimer = null;
+  var shellBg = document.getElementById('shellBg');
+  var shellStatus = document.getElementById('shellStatus');
+
+  function sembunyikanProgres(){
+    if(prog) prog.classList.add('done');
+    if(shellBg) shellBg.classList.add('hide');
+  }
+  frame.addEventListener('load', function(){
+    sembunyikanProgres();
+    try{ localStorage.setItem('posSembakoFrameOk', String(Date.now())); }catch(e){}
+    setTimeout(function(){
+      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name);
+    }, 800);
+  });
+  try{
+    if(localStorage.getItem('posSembakoFrameOk') && shellStatus){
+      shellStatus.textContent = 'Memuat data kasir...';
+    }
+  }catch(e){}
+  setTimeout(function(){
+    if(shellStatus && !navigator.onLine){
+      shellStatus.textContent = 'Tidak ada internet — memakai data sementara';
+    }
+    sembunyikanProgres();
+  }, 1800);
+  setTimeout(sembunyikanProgres, 4500);
+
+  function pesanRamahBt(err, defaultMsg){
+    var raw = String((err && err.message) ? err.message : (err || '')).toLowerCase();
+    if(raw.indexOf('cancel') !== -1 || raw.indexOf('chooser') !== -1) return 'Pemilihan printer dibatalkan';
+    if(raw.indexOf('not support') !== -1 || raw.indexOf('tidak mendukung') !== -1) return 'Browser ini belum mendukung Bluetooth langsung';
+    if(raw.indexOf('gatt') !== -1 || raw.indexOf('disconnect') !== -1 || raw.indexOf('network') !== -1) return 'Koneksi terputus, pastikan printer menyala';
+    if(raw.indexOf('characteristic') !== -1) return 'Printer belum cocok, coba pakai RawBT';
+    if(raw.indexOf('permission') !== -1 || raw.indexOf('denied') !== -1) return 'Izin Bluetooth belum diizinkan';
+    return defaultMsg || 'Gagal terhubung ke printer';
+  }
+
+  function showNetStatus(msg, isOnline, durasiMs){
+    if(!netToast) return;
+    netToast.style.pointerEvents = 'none';
+    netToast.style.whiteSpace = 'nowrap';
+    netToast.textContent = msg;
+    netToast.classList.toggle('online', !!isOnline);
+    netToast.classList.add('show');
+    clearTimeout(netTimer);
+    netTimer = setTimeout(function(){ netToast.classList.remove('show'); }, typeof durasiMs === 'number' ? durasiMs : 3000);
+  }
+
+  window.addEventListener('offline', function(){ showNetStatus('Internet terputus', false, 3000); });
+  window.addEventListener('online', function(){ showNetStatus('Internet tersambung kembali', true, 3000); });
+  if(!navigator.onLine) showNetStatus('Internet terputus', false, 3000);
+
+  // ===== INLINE PWA MANIFEST (Tanpa perlu file terpisah) =====
+  var manifestObj = {
+    name: 'POS Kasir Toko Sembako',
+    short_name: 'POS Sembako',
+    start_url: './',
+    display: 'standalone',
+    background_color: '#0f766e',
+    theme_color: '#0f766e',
+    icons: [{
+      src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="58%" font-size="44" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" fill="white">POS</text></svg>'),
+      sizes: '192x192', type: 'image/svg+xml'
+    }]
+  };
+  try{
+    var mLink = document.querySelector('link[rel="manifest"]');
+    if(mLink){
+      var mBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+      mLink.href = URL.createObjectURL(mBlob);
+    }
+  }catch(e){}
+
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    banner.classList.add('show');
+    frame.classList.add('withBanner');
+  });
+  function installPWA(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(){ deferredPrompt = null; tutupBanner(); });
+    } else {
+      alert('Di Chrome HP > titik 3 kanan atas > Tambahkan ke Layar Utama / Install App');
+    }
+  }
+  function tutupBanner(){
+    banner.classList.remove('show');
+    frame.classList.remove('withBanner');
+  }
+  if(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone){
+    banner.style.display = 'none';
+  }
+
+  // ===== POSISI IKON BLUETOOTH (ATAS / BAWAH / KIRI / KANAN) =====
+  var ICON_POS = 'bottom';
+  try{
+    var savedPos = localStorage.getItem('posSembakoBtPos');
+    if(['top','bottom','left','right'].indexOf(savedPos) !== -1) ICON_POS = savedPos;
+  }catch(e){}
+
+  function saveBtFilterName(val){
+    try{ localStorage.setItem('posSembakoBtFilter', String(val || '').trim()); }catch(e){}
+  }
+  try{
+    var savedFilter = localStorage.getItem('posSembakoBtFilter');
+    var fInp = document.getElementById('btFilterName');
+    if(fInp && savedFilter) fInp.value = savedFilter;
+  }catch(e){}
+
+  function setIconPos(pos){
+    ICON_POS = ['top','bottom','left','right'].indexOf(pos) !== -1 ? pos : 'bottom';
+    try{ localStorage.setItem('posSembakoBtPos', ICON_POS); }catch(e){}
+    var tab = document.getElementById('btTab');
+    var drawer = document.getElementById('btDrawer');
+    var isOpen = drawer && drawer.classList.contains('open');
+    if(tab){
+      tab.classList.remove('pos-top','pos-bottom','pos-left','pos-right');
+      tab.classList.add('pos-' + ICON_POS);
+    }
+    var drawerSide = (ICON_POS === 'left') ? 'left' : 'right';
+    if(drawer){
+      drawer.classList.remove('side-left','side-right');
+      drawer.classList.add('side-' + drawerSide);
+      if(isOpen) drawer.classList.add('open');
+    }
+    ['top','bottom','left','right'].forEach(function(p){
+      var b = document.getElementById('btnPos' + p.charAt(0).toUpperCase() + p.slice(1));
+      if(b) b.classList.toggle('active', ICON_POS === p);
+    });
+  }
+
+  function toggleBtDrawer(force){
+    var drawer = document.getElementById('btDrawer');
+    var backdrop = document.getElementById('btBackdrop');
+    if(!drawer || !backdrop) return;
+    var open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
+    drawer.classList.toggle('open', open);
+    backdrop.classList.toggle('show', open);
+    if(open){
+      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      updateBtWidgetUI(isConn, BT_STATE.device && BT_STATE.device.name);
+    }
+  }
+
+  var BT_STATE = { device: null, characteristic: null };
+  var BT_SERVICES = [
+    '000018f0-0000-1000-8000-00805f9b34fb',
+    'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+    '0000ff00-0000-1000-8000-00805f9b34fb'
+  ];
+
+  function updateBtWidgetUI(connected, name){
+    var tab = document.getElementById('btTab');
+    var st = document.getElementById('btDrawerStatus');
+    var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
+    if(tab) tab.classList.toggle('connected', !!connected);
+    if(st){
+      st.innerHTML = connected
+        ? 'Status: <b style="color:var(--ok)">Sudah terhubung</b><br>Printer: <b>' + devName + '</b>'
+        : 'Status: <b style="color:var(--warn)">Belum terhubung</b><br>Terakhir: ' + devName;
+    }
+  }
+
+  async function widgetConnectBt(forceNew){
+    try{
+      showNetStatus(forceNew ? 'Silakan pilih printer baru' : 'Mencari printer Bluetooth...', true, 3000);
+      await connectThermalPrinter(!!forceNew);
+      showNetStatus('Printer siap digunakan', true, 3000);
+    }catch(err){
+      showNetStatus(pesanRamahBt(err, 'Gagal menghubungkan printer'), false, 3000);
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+    }
+  }
+  function widgetDisconnectBt(){
+    try{
+      if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected){
+        BT_STATE.device.gatt.disconnect();
+      }
+    }catch(err){}
+    BT_STATE.characteristic = null;
+    postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+    showNetStatus('Koneksi printer diputus', false, 3000);
+  }
+  async function widgetTestPrint(){
+    var sample = [
+      'POS TOKO SEMBAKO',
+      '--------------------------------',
+      'TES CETAK PRINTER',
+      'Status : Printer Siap',
+      'Waktu  : ' + new Date().toLocaleString('id-ID'),
+      '--------------------------------',
+      'Terima kasih!'
+    ].join('\n');
+    try{
+      showNetStatus('Mengirim tes cetak...', true, 3000);
+      var ch = await connectThermalPrinter(false);
+      await writeChunks(ch, encodeEscPos(sample));
+      showNetStatus('Tes cetak berhasil', true, 3000);
+    }catch(err){
+      showNetStatus(pesanRamahBt(err, 'Gagal tes cetak') + ' — membuka RawBT', false, 3000);
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+      triggerRawBtFallback(sample);
+    }
+  }
+  function postBtStatusToFrame(connected, name){
+    var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
+    updateBtWidgetUI(connected, devName);
+    try{
+      if(frame && frame.contentWindow){
+        frame.contentWindow.postMessage({ type: 'POS_BT_STATUS', connected: !!connected, name: devName }, '*');
+      }
+    }catch(err){}
+  }
+
+  setIconPos(ICON_POS);
+  updateBtWidgetUI(false, '');
+
+  function onBtDisconnected(){
+    BT_STATE.characteristic = null;
+    showNetStatus('Koneksi printer terputus', false, 3000);
+    postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+  }
+
+  function encodeEscPos(text){
+    var clean = String(text || '')
+      .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+      .replace(/[^\x20-\x7E\n\r]/g, ' ')
+      .replace(/\r\n/g, '\n');
+    var encoder = new TextEncoder();
+    var body = encoder.encode(clean);
+    var init = new Uint8Array([0x1B, 0x40]);
+    var alignLeft = new Uint8Array([0x1B, 0x61, 0x00]);
+    var feedCut = new Uint8Array([0x0A, 0x0A, 0x0A]);
+    var out = new Uint8Array(init.length + alignLeft.length + body.length + feedCut.length);
+    out.set(init, 0);
+    out.set(alignLeft, init.length);
+    out.set(body, init.length + alignLeft.length);
+    out.set(feedCut, init.length + alignLeft.length + body.length);
+    return out;
+  }
+
+  async function connectThermalPrinter(forceNew){
+    if(!navigator.bluetooth) throw new Error('Browser/HP ini tidak mendukung Web Bluetooth.');
+    var device = BT_STATE.device;
+    if(forceNew && device){
+      try{
+        device.removeEventListener('gattserverdisconnected', onBtDisconnected);
+        if(device.gatt && device.gatt.connected) device.gatt.disconnect();
+      }catch(e){}
+      BT_STATE.device = null; BT_STATE.characteristic = null; device = null;
+    }
+    if(!device){
+      var customFilter = '';
+      try{
+        var inp = document.getElementById('btFilterName');
+        customFilter = (inp && inp.value ? inp.value : localStorage.getItem('posSembakoBtFilter') || '').trim();
+      }catch(e){}
+
+      var reqOptions = customFilter
+        ? { filters: [{ namePrefix: customFilter }], optionalServices: BT_SERVICES }
+        : {
+            filters: [
+              { namePrefix: 'RPP' }, { namePrefix: 'PRJ' }, { namePrefix: 'MPT' },
+              { namePrefix: 'MTP' }, { namePrefix: 'POS' }, { namePrefix: 'PT-' },
+              { namePrefix: 'BT-' }, { namePrefix: 'Printer' }, { namePrefix: 'Thermal' },
+              { services: ['000018f0-0000-1000-8000-00805f9b34fb'] }
+            ],
+            optionalServices: BT_SERVICES
+          };
+
+      device = await navigator.bluetooth.requestDevice(reqOptions);
+      BT_STATE.device = device;
+      try{ localStorage.setItem('posSembakoBtName', device.name || 'Thermal 58mm'); }catch(e){}
+    }
+    device.removeEventListener('gattserverdisconnected', onBtDisconnected);
+    device.addEventListener('gattserverdisconnected', onBtDisconnected);
+    if(!device.gatt.connected) await device.gatt.connect();
+    var services = await device.gatt.getPrimaryServices();
+    var targetChar = null;
+    for(var i=0; i<services.length && !targetChar; i++){
+      var chars = await services[i].getCharacteristics();
+      for(var j=0; j<chars.length; j++){
+        var p = chars[j].properties;
+        if(p.write || p.writeWithoutResponse){ targetChar = chars[j]; break; }
+      }
+    }
+    if(!targetChar) throw new Error('Characteristic write printer tidak ditemukan.');
+    BT_STATE.characteristic = targetChar;
+    postBtStatusToFrame(true, device.name);
+    return targetChar;
+  }
+
+  async function writeChunks(char, bytes){
+    var chunkSize = 180;
+    for(var i=0; i<bytes.length; i+=chunkSize){
+      var slice = bytes.slice(i, i + chunkSize);
+      if(char.properties.writeWithoutResponse) await char.writeValueWithoutResponse(slice);
+      else await char.writeValue(slice);
+      await new Promise(function(r){ setTimeout(r, 25); });
+    }
+  }
+
+  // Listener pesan dari iframe GAS (mendukung PRINT_RAWBT & MUMTAZ_PRINT_ESC)
+  window.addEventListener('message', async function(e){
+    var data = e.data;
+    if(!data) return;
+
+    if(data.type === 'POS_CHECK_BT' || data.type === 'MUMTAZ_CHECK_BT'){
+      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name);
+      return;
+    }
+    if(data.type === 'POS_CONNECT_BT' || data.type === 'MUMTAZ_CONNECT_BT'){
+      widgetConnectBt(!!data.forceNew);
+      return;
+    }
+    if(data.type === 'POS_DISCONNECT_BT' || data.type === 'MUMTAZ_DISCONNECT_BT'){
+      widgetDisconnectBt();
+      return;
     }
 
-    // 3. BRIDGE RAWBT THERMAL PRINTER DARI IFRAME
-    window.addEventListener('message', (event) => {
-      const data = event.data;
-      if (data && data.type === 'PRINT_RAWBT' && data.text) {
-        const b64 = btoa(unescape(encodeURIComponent(data.text)));
-        window.location.href = 'rawbt:base64,' + b64;
+    if(data.type !== 'PRINT_RAWBT' && data.type !== 'MUMTAZ_PRINT_ESC') return;
+    var printText = data.text || '';
+    try{
+      showNetStatus('Mencetak struk...', true, 3000);
+      var ch = await connectThermalPrinter(false);
+      await writeChunks(ch, encodeEscPos(printText));
+      showNetStatus('Struk berhasil dicetak', true, 3000);
+      if(frame && frame.contentWindow){
+        frame.contentWindow.postMessage({ type: 'POS_PRINT_RESULT', ok: true }, '*');
       }
-    });
-  </script>
+    }catch(err){
+      var msg = pesanRamahBt(err, 'Gagal mencetak struk');
+      showNetStatus(msg + ' — membuka RawBT', false, 3000);
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+      triggerRawBtFallback(printText);
+      if(frame && frame.contentWindow){
+        frame.contentWindow.postMessage({ type: 'POS_PRINT_RESULT', ok: false, fallback: 'rawbt', error: msg }, '*');
+      }
+    }
+  });
+
+  function toBase64Utf8(bytes){
+    var bin = '';
+    for(var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function triggerRawBtFallback(text){
+    try{
+      var b64 = toBase64Utf8(encodeEscPos(text || ''));
+      var a = document.createElement('a');
+      a.href = 'rawbt:base64,' + b64;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 400);
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+</script>
 </body>
 </html>
