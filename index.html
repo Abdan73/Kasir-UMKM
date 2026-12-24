@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="POS Sembako">
-<link rel="manifest" href="manifest.webmanifest">
+<link id="favIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%230f766e'/%3E%3Ctext x='50%25' y='58%25' font-size='44' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EPOS%3C/text%3E%3C/svg%3E">
+<link id="appManifest" rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>POS Kasir Sembako</title>
@@ -56,7 +57,6 @@
     font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
   }
 
-  /* Bar progres tipis di bawah status bar */
   #topProgress{
     position:fixed;top:env(safe-area-inset-top);left:0;height:3px;width:40%;
     background:linear-gradient(90deg,var(--accent),#2dd4bf,var(--accent));
@@ -68,7 +68,6 @@
   #topProgress.done{opacity:0;pointer-events:none}
   @keyframes slideBar{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
 
-  /* Banner Install PWA */
   #installBar{
     display:none;background:var(--surface);color:var(--text);
     border-bottom:1px solid var(--border);
@@ -78,15 +77,15 @@
   #installBar.show{display:flex}
   #installBar .ico{
     width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;
-    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;flex-shrink:0;overflow:hidden;
   }
+  #installBar .ico img{width:100%;height:100%;object-fit:cover}
   #installBar .t{flex:1;line-height:1.2;min-width:0}
   #installBar .t b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #installBar .t span{font-size:11px;color:var(--muted)}
   #installBar button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:800;font-size:12px;flex-shrink:0;cursor:pointer}
   #installBar .x{background:transparent;color:var(--muted);font-size:18px;padding:4px 8px}
 
-  /* Notifikasi singkat di bawah */
   #netToast{
     display:none;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     background:#1f2937;color:#fff;font-size:12px;font-weight:700;
@@ -99,7 +98,6 @@
   #netToast.show{display:block}
   #netToast.online{background:var(--ok)}
 
-  /* Lapisan dasar loading */
   #shellBg{
     position:fixed;
     top:env(safe-area-inset-top);left:0;right:0;bottom:env(safe-area-inset-bottom);
@@ -111,7 +109,6 @@
   #shellBg b{font-size:18px;letter-spacing:.4px}
   #shellBg small{font-size:12px;opacity:.85}
 
-  /* Iframe aplikasi GAS */
   #appFrame{
     position:fixed;
     top:env(safe-area-inset-top);
@@ -127,7 +124,6 @@
     height:calc(100dvh - env(safe-area-inset-top) - 54px);
   }
 
-  /* ===== IKON BLUETOOTH (POSISI ATAS / BAWAH / KIRI / KANAN) ===== */
   #btTab{
     position:fixed;
     z-index:260;
@@ -156,14 +152,12 @@
   #btTab.connected .btDot{background:#22c55e}
   #btTab:active{opacity:.85}
 
-  /* Backdrop saat laci terbuka */
   #btBackdrop{
     display:none;position:fixed;inset:0;
     background:rgba(0,0,0,.35);z-index:265;
   }
   #btBackdrop.show{display:block}
 
-  /* ===== LACI PENGATURAN PRINTER BLUETOOTH ===== */
   #btDrawer{
     position:fixed;
     top:env(safe-area-inset-top);
@@ -238,15 +232,14 @@
 <div id="topProgress"></div>
 
 <div id="installBar">
-  <div class="ico">POS</div>
-  <div class="t"><b>POS Kasir Sembako</b><span>Install biar full layar &amp; lebih cepat</span></div>
+  <div class="ico" id="installIconBox">POS</div>
+  <div class="t"><b id="installTitle">POS Kasir Sembako</b><span>Install biar full layar &amp; lebih cepat</span></div>
   <button onclick="installPWA()">INSTALL</button>
   <button class="x" onclick="tutupBanner()">✕</button>
 </div>
 
 <div id="netToast"></div>
 
-<!-- IKON BLUETOOTH -->
 <button type="button" id="btTab" class="pos-bottom" onclick="toggleBtDrawer()" title="Printer Bluetooth">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M7 7l10 10-5 5V2l5 5L7 17"/>
@@ -280,14 +273,14 @@
   <button type="button" class="btActBtn green" onclick="widgetConnectBt(false)">Hubungkan Printer</button>
   <button type="button" class="btActBtn" onclick="widgetTestPrint()">Tes Cetak Struk</button>
   <button type="button" class="btActBtn gray" onclick="widgetConnectBt(true)">Ganti Printer</button>
-  <button type="button" class="btActBtn red" onclick="widgetDisconnectBt()">Putuskan</button>
+  <button type="button" class="btActBtn red" onclick="widgetForgetBt()">Lupakan &amp; Putuskan</button>
   <div class="btDrawerFoot">
     <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">Pasang RawBT (Cadangan)</a>
   </div>
 </aside>
 
 <div id="shellBg">
-  <b>POS KASIR SEMBAKO</b>
+  <b id="shellTitle">POS KASIR SEMBAKO</b>
   <small id="shellStatus">Menghubungkan ke kasir...</small>
 </div>
 
@@ -306,6 +299,74 @@
   var netTimer = null;
   var shellBg = document.getElementById('shellBg');
   var shellStatus = document.getElementById('shellStatus');
+  var BRAND_KEY = 'posSembakoBrandingV1';
+  var DEFAULT_ICON_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="58%" font-size="44" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" fill="white">POS</text></svg>');
+
+  var BRAND_STATE = {
+    title: 'POS Kasir Sembako',
+    shortName: 'POS Sembako',
+    themeColor: '#0f766e',
+    iconUrl: DEFAULT_ICON_SVG
+  };
+
+  function applyBranding(cfg, syncToFrame){
+    if(!cfg || typeof cfg !== 'object') return;
+    BRAND_STATE.title = cfg.title || BRAND_STATE.title;
+    BRAND_STATE.shortName = cfg.shortName || BRAND_STATE.shortName;
+    BRAND_STATE.themeColor = cfg.themeColor || BRAND_STATE.themeColor;
+    BRAND_STATE.iconUrl = cfg.iconUrl || BRAND_STATE.iconUrl;
+
+    document.title = BRAND_STATE.title;
+    var st = document.getElementById('shellTitle');
+    if(st) st.textContent = BRAND_STATE.title.toUpperCase();
+    var it = document.getElementById('installTitle');
+    if(it) it.textContent = BRAND_STATE.title;
+
+    var fav = document.getElementById('favIcon');
+    if(fav) fav.href = BRAND_STATE.iconUrl;
+
+    var box = document.getElementById('installIconBox');
+    if(box){
+      if(BRAND_STATE.iconUrl.indexOf('data:image/') === 0 || /^https?:\/\//i.test(BRAND_STATE.iconUrl)){
+        box.innerHTML = '<img src="' + BRAND_STATE.iconUrl + '" alt="Icon">';
+      }
+    }
+
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
+      if(!m.getAttribute('media')) m.setAttribute('content', BRAND_STATE.themeColor);
+    });
+
+    try{
+      var manifestObj = {
+        name: BRAND_STATE.title,
+        short_name: BRAND_STATE.shortName,
+        start_url: './',
+        display: 'standalone',
+        background_color: BRAND_STATE.themeColor,
+        theme_color: BRAND_STATE.themeColor,
+        icons: [{ src: BRAND_STATE.iconUrl, sizes: '192x192', type: 'image/png' }]
+      };
+      var mLink = document.getElementById('appManifest');
+      if(mLink){
+        var mBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+        mLink.href = URL.createObjectURL(mBlob);
+      }
+    }catch(e){}
+
+    try{ localStorage.setItem(BRAND_KEY, JSON.stringify(BRAND_STATE)); }catch(e){}
+
+    if(syncToFrame && frame && frame.contentWindow){
+      try{
+        frame.contentWindow.postMessage({ type: 'POS_BRANDING_SYNC', branding: BRAND_STATE }, '*');
+      }catch(e){}
+    }
+  }
+
+  try{
+    var savedBrand = JSON.parse(localStorage.getItem(BRAND_KEY) || 'null');
+    if(savedBrand) applyBranding(savedBrand, false);
+    else applyBranding(BRAND_STATE, false);
+  }catch(e){ applyBranding(BRAND_STATE, false); }
 
   function sembunyikanProgres(){
     if(prog) prog.classList.add('done');
@@ -314,8 +375,10 @@
   frame.addEventListener('load', function(){
     sembunyikanProgres();
     try{ localStorage.setItem('posSembakoFrameOk', String(Date.now())); }catch(e){}
-    setTimeout(function(){
+    applyBranding(BRAND_STATE, true);
+    setTimeout(async function(){
       var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      if(!isConn) isConn = await trySilentReconnect();
       postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name);
     }, 800);
   });
@@ -357,27 +420,6 @@
   window.addEventListener('online', function(){ showNetStatus('Internet tersambung kembali', true, 3000); });
   if(!navigator.onLine) showNetStatus('Internet terputus', false, 3000);
 
-  // ===== INLINE PWA MANIFEST (Tanpa perlu file terpisah) =====
-  var manifestObj = {
-    name: 'POS Kasir Toko Sembako',
-    short_name: 'POS Sembako',
-    start_url: './',
-    display: 'standalone',
-    background_color: '#0f766e',
-    theme_color: '#0f766e',
-    icons: [{
-      src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="58%" font-size="44" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" fill="white">POS</text></svg>'),
-      sizes: '192x192', type: 'image/svg+xml'
-    }]
-  };
-  try{
-    var mLink = document.querySelector('link[rel="manifest"]');
-    if(mLink){
-      var mBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
-      mLink.href = URL.createObjectURL(mBlob);
-    }
-  }catch(e){}
-
   window.addEventListener('beforeinstallprompt', function(e){
     e.preventDefault();
     deferredPrompt = e;
@@ -400,7 +442,6 @@
     banner.style.display = 'none';
   }
 
-  // ===== POSISI IKON BLUETOOTH (ATAS / BAWAH / KIRI / KANAN) =====
   var ICON_POS = 'bottom';
   try{
     var savedPos = localStorage.getItem('posSembakoBtPos');
@@ -481,19 +522,21 @@
       postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
     }
   }
-  function widgetDisconnectBt(){
+  function widgetForgetBt(){
     try{
       if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected){
         BT_STATE.device.gatt.disconnect();
       }
     }catch(err){}
+    BT_STATE.device = null;
     BT_STATE.characteristic = null;
-    postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
-    showNetStatus('Koneksi printer diputus', false, 3000);
+    try{ localStorage.removeItem('posSembakoBtName'); }catch(e){}
+    postBtStatusToFrame(false, 'Thermal 58mm');
+    showNetStatus('Perangkat dilupakan & diputus', false, 3000);
   }
   async function widgetTestPrint(){
     var sample = [
-      'POS TOKO SEMBAKO',
+      BRAND_STATE.title.toUpperCase(),
       '--------------------------------',
       'TES CETAK PRINTER',
       'Status : Printer Siap',
@@ -512,14 +555,20 @@
       triggerRawBtFallback(sample);
     }
   }
-  function postBtStatusToFrame(connected, name){
+  function postBtStatusToFrame(connected, name, targetWin){
     var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
     updateBtWidgetUI(connected, devName);
-    try{
-      if(frame && frame.contentWindow){
-        frame.contentWindow.postMessage({ type: 'POS_BT_STATUS', connected: !!connected, name: devName }, '*');
-      }
-    }catch(err){}
+    var payloadPos = { type: 'POS_BT_STATUS', connected: !!connected, name: devName };
+    var payloadMumtaz = { type: 'MUMTAZ_BT_STATUS', connected: !!connected, name: devName };
+    var targets = [];
+    if(frame && frame.contentWindow) targets.push(frame.contentWindow);
+    if(targetWin && targets.indexOf(targetWin) === -1) targets.push(targetWin);
+    for(var i = 0; i < targets.length; i++){
+      try{
+        targets[i].postMessage(payloadPos, '*');
+        targets[i].postMessage(payloadMumtaz, '*');
+      }catch(err){}
+    }
   }
 
   setIconPos(ICON_POS);
@@ -547,6 +596,33 @@
     out.set(body, init.length + alignLeft.length);
     out.set(feedCut, init.length + alignLeft.length + body.length);
     return out;
+  }
+
+  async function trySilentReconnect(){
+    if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected) return true;
+    try{
+      if(navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function'){
+        var savedName = localStorage.getItem('posSembakoBtName') || '';
+        var devs = await navigator.bluetooth.getDevices();
+        var match = devs.find(function(d){ return !savedName || d.name === savedName; }) || devs[0];
+        if(match && match.gatt){
+          BT_STATE.device = match;
+          match.removeEventListener('gattserverdisconnected', onBtDisconnected);
+          match.addEventListener('gattserverdisconnected', onBtDisconnected);
+          await match.gatt.connect();
+          var services = await match.gatt.getPrimaryServices();
+          for(var i = 0; i < services.length && !BT_STATE.characteristic; i++){
+            var chars = await services[i].getCharacteristics();
+            for(var j = 0; j < chars.length; j++){
+              var p = chars[j].properties;
+              if(p.write || p.writeWithoutResponse){ BT_STATE.characteristic = chars[j]; break; }
+            }
+          }
+          if(BT_STATE.characteristic) return true;
+        }
+      }
+    }catch(e){}
+    return false;
   }
 
   async function connectThermalPrinter(forceNew){
@@ -610,14 +686,42 @@
     }
   }
 
-  // Listener pesan dari iframe GAS (mendukung PRINT_RAWBT & MUMTAZ_PRINT_ESC)
+  var lastPrintHash = '';
+  var lastPrintAt = 0;
+
+  function postPrintResultToFrame(ok, error, targetWin){
+    var msg = ok
+      ? { type: 'POS_PRINT_RESULT', ok: true }
+      : { type: 'POS_PRINT_RESULT', ok: false, fallback: 'rawbt', error: error || 'Gagal cetak' };
+    var msgMumtaz = ok
+      ? { type: 'MUMTAZ_PRINT_RESULT', ok: true }
+      : { type: 'MUMTAZ_PRINT_RESULT', ok: false, fallback: 'rawbt', error: error || 'Gagal cetak' };
+    var targets = [];
+    if(frame && frame.contentWindow) targets.push(frame.contentWindow);
+    if(targetWin && targets.indexOf(targetWin) === -1) targets.push(targetWin);
+    for(var i = 0; i < targets.length; i++){
+      try{
+        targets[i].postMessage(msg, '*');
+        targets[i].postMessage(msgMumtaz, '*');
+      }catch(e){}
+    }
+  }
+
   window.addEventListener('message', async function(e){
     var data = e.data;
-    if(!data) return;
+    if(!data || typeof data !== 'object') return;
+    var srcWin = e.source || null;
 
+    if(data.type === 'POS_BRANDING_UPDATE' && data.branding){
+      applyBranding(data.branding, true);
+      return;
+    }
     if(data.type === 'POS_CHECK_BT' || data.type === 'MUMTAZ_CHECK_BT'){
       var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
-      postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name);
+      if(!isConn && data.autoPair !== false){
+        isConn = await trySilentReconnect();
+      }
+      postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name, srcWin);
       return;
     }
     if(data.type === 'POS_CONNECT_BT' || data.type === 'MUMTAZ_CONNECT_BT'){
@@ -625,28 +729,33 @@
       return;
     }
     if(data.type === 'POS_DISCONNECT_BT' || data.type === 'MUMTAZ_DISCONNECT_BT'){
-      widgetDisconnectBt();
+      widgetForgetBt();
       return;
     }
 
     if(data.type !== 'PRINT_RAWBT' && data.type !== 'MUMTAZ_PRINT_ESC') return;
     var printText = data.text || '';
+    var sig = printText.slice(0, 120) + '|' + printText.length;
+    var now = Date.now();
+    if(sig === lastPrintHash && (now - lastPrintAt) < 900){
+      postPrintResultToFrame(true, '', srcWin);
+      return;
+    }
+    lastPrintHash = sig;
+    lastPrintAt = now;
+
     try{
       showNetStatus('Mencetak struk...', true, 3000);
       var ch = await connectThermalPrinter(false);
       await writeChunks(ch, encodeEscPos(printText));
       showNetStatus('Struk berhasil dicetak', true, 3000);
-      if(frame && frame.contentWindow){
-        frame.contentWindow.postMessage({ type: 'POS_PRINT_RESULT', ok: true }, '*');
-      }
+      postPrintResultToFrame(true, '', srcWin);
     }catch(err){
       var msg = pesanRamahBt(err, 'Gagal mencetak struk');
       showNetStatus(msg + ' — membuka RawBT', false, 3000);
-      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name, srcWin);
       triggerRawBtFallback(printText);
-      if(frame && frame.contentWindow){
-        frame.contentWindow.postMessage({ type: 'POS_PRINT_RESULT', ok: false, fallback: 'rawbt', error: msg }, '*');
-      }
+      postPrintResultToFrame(false, msg, srcWin);
     }
   });
 
