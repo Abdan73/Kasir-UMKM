@@ -124,7 +124,7 @@
     height:calc(100dvh - env(safe-area-inset-top) - 54px);
   }
 
-  /* IKON BLUETOOTH: tanpa latar belakang, bisa digeser bebas (drag) */
+  /* WIDGET PRINTER KECIL: tanpa latar belakang, bisa digeser bebas (drag) */
   #btTab{
     position:fixed;
     z-index:260;
@@ -141,7 +141,7 @@
     transition:color .2s ease, transform .12s ease;
   }
   #btTab.dragging{cursor:grabbing;transform:scale(1.12)}
-  #btTab svg{width:22px;height:22px;display:block;pointer-events:none}
+  #btTab svg{width:21px;height:21px;display:block;pointer-events:none}
   #btTab.connected{color:var(--ok)}
 
   /* Backdrop & Modal Pairing Modern */
@@ -225,10 +225,12 @@
 
 <div id="netToast"></div>
 
-<!-- IKON BLUETOOTH (TANPA LATAR BELAKANG, BISA DI-DRAG BEBAS) -->
-<button type="button" id="btTab" title="Geser atau tap untuk pairing Bluetooth">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M7 7l10 10-5 5V2l5 5L7 17"/>
+<!-- WIDGET PRINTER KECIL (TANPA LATAR BELAKANG, BISA DI-DRAG BEBAS) -->
+<button type="button" id="btTab" title="Geser atau tap untuk pengaturan printer">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <polyline points="6 9 6 2 18 2 18 9"/>
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+    <rect x="6" y="14" width="12" height="8"/>
   </svg>
 </button>
 
@@ -238,12 +240,14 @@
     <div class="btModalHead">
       <div class="btModalTitle">
         <div class="btBadgeIcon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 7l10 10-5 5V2l5 5L7 17"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
           </svg>
         </div>
         <div>
-          <b>Bridge Printer Bluetooth</b>
+          <b>Bridge Printer Thermal</b>
           <small>Web Bluetooth ESC/POS</small>
         </div>
       </div>
@@ -293,6 +297,7 @@
   var shellBg = document.getElementById('shellBg');
   var shellStatus = document.getElementById('shellStatus');
   var BRAND_KEY = 'posSembakoBrandingV1';
+  var BT_MANUAL_DISCONNECT_KEY = 'posSembakoBtManualDisconnect';
   var DEFAULT_ICON_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="58%" font-size="44" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" fill="white">POS</text></svg>');
 
   var BRAND_STATE = {
@@ -301,6 +306,16 @@
     themeColor: '#0f766e',
     iconUrl: DEFAULT_ICON_SVG
   };
+
+  function isManualDisconnect(){
+    try{ return localStorage.getItem(BT_MANUAL_DISCONNECT_KEY) === '1'; }catch(e){ return false; }
+  }
+  function setManualDisconnect(flag){
+    try{
+      if(flag) localStorage.setItem(BT_MANUAL_DISCONNECT_KEY, '1');
+      else localStorage.removeItem(BT_MANUAL_DISCONNECT_KEY);
+    }catch(e){}
+  }
 
   function applyBranding(cfg, syncToFrame){
     if(!cfg || typeof cfg !== 'object') return;
@@ -369,11 +384,9 @@
     sembunyikanProgres();
     try{ localStorage.setItem('posSembakoFrameOk', String(Date.now())); }catch(e){}
     applyBranding(BRAND_STATE, true);
-    setTimeout(async function(){
-      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
-      if(!isConn) isConn = await trySilentReconnect();
-      postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name);
-    }, 800);
+    setTimeout(function(){
+      ensureBtStickiness('frame-load', false);
+    }, 500);
   });
   setTimeout(sembunyikanProgres, 4500);
 
@@ -397,7 +410,10 @@
   }
 
   window.addEventListener('offline', function(){ showNetStatus('Internet terputus', false, 3000); });
-  window.addEventListener('online', function(){ showNetStatus('Internet tersambung kembali', true, 3000); });
+  window.addEventListener('online', function(){
+    showNetStatus('Internet tersambung kembali', true, 3000);
+    ensureBtStickiness('online', false);
+  });
 
   window.addEventListener('beforeinstallprompt', function(e){
     e.preventDefault();
@@ -421,7 +437,6 @@
     banner.style.display = 'none';
   }
 
-  // ===== DRAG BEBAS IKON BLUETOOTH =====
   var BT_POS_KEY = 'posSembakoBtXY';
   var btTab = document.getElementById('btTab');
   var dragInfo = { active: false, moved: false, startX: 0, startY: 0, origLeft: 0, origTop: 0 };
@@ -441,7 +456,7 @@
   function resetBtPosition(){
     try{ localStorage.removeItem(BT_POS_KEY); }catch(e){}
     placeBtIcon(window.innerWidth - 54, window.innerHeight - 62);
-    showNetStatus('Posisi ikon Bluetooth direset', true, 2000);
+    showNetStatus('Posisi ikon printer direset', true, 2000);
   }
 
   (function restoreBtPosition(){
@@ -502,8 +517,9 @@
     var open = typeof force === 'boolean' ? force : !backdrop.classList.contains('show');
     backdrop.classList.toggle('show', open);
     if(open){
-      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
+      var isConn = isBtConnected();
       updateBtWidgetUI(isConn, BT_STATE.device && BT_STATE.device.name);
+      if(!isConn && !isManualDisconnect()) ensureBtStickiness('modal-open', false);
     }
   }
 
@@ -516,7 +532,12 @@
     if(fInp && savedFilter) fInp.value = savedFilter;
   }catch(e){}
 
-  var BT_STATE = { device: null, characteristic: null };
+  var BT_STATE = {
+    device: null,
+    characteristic: null,
+    reconnectPromise: null,
+    lastReconnectAt: 0
+  };
   var BT_SERVICES = [
     '000018f0-0000-1000-8000-00805f9b34fb',
     'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
@@ -524,28 +545,35 @@
     '0000ff00-0000-1000-8000-00805f9b34fb'
   ];
 
+  function isBtConnected(){
+    return !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected && BT_STATE.characteristic);
+  }
+
   function updateBtWidgetUI(connected, name){
     var st = document.getElementById('btModalStatus');
     var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
     btTab.classList.toggle('connected', !!connected);
     if(st){
+      var stickInfo = isManualDisconnect() ? 'Mode: Dilupakan manual' : 'Mode: Melekat otomatis';
       st.innerHTML = connected
-        ? 'Status: <b style="color:var(--ok)">Terhubung</b><br>Perangkat: <b>' + devName + '</b>'
-        : 'Status: <b style="color:var(--warn)">Belum terhubung</b><br>Terakhir: ' + devName;
+        ? 'Status: <b style="color:var(--ok)">Terhubung</b> (' + stickInfo + ')<br>Perangkat: <b>' + devName + '</b>'
+        : 'Status: <b style="color:var(--warn)">Belum terhubung</b> (' + stickInfo + ')<br>Terakhir: ' + devName;
     }
   }
 
   async function widgetConnectBt(forceNew){
     try{
+      setManualDisconnect(false);
       showNetStatus(forceNew ? 'Silakan pilih printer baru' : 'Mencari printer Bluetooth...', true, 3000);
       await connectThermalPrinter(!!forceNew);
-      showNetStatus('Printer siap digunakan', true, 3000);
+      showNetStatus('Printer siap & melekat', true, 3000);
     }catch(err){
       showNetStatus(pesanRamahBt(err, 'Gagal menghubungkan printer'), false, 3000);
       postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
     }
   }
   function widgetForgetBt(){
+    setManualDisconnect(true);
     try{
       if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected){
         BT_STATE.device.gatt.disconnect();
@@ -553,6 +581,7 @@
     }catch(err){}
     BT_STATE.device = null;
     BT_STATE.characteristic = null;
+    BT_STATE.reconnectPromise = null;
     try{ localStorage.removeItem('posSembakoBtName'); }catch(e){}
     postBtStatusToFrame(false, 'Thermal 58mm');
     showNetStatus('Perangkat dilupakan & diputus', false, 3000);
@@ -568,6 +597,7 @@
       'Terima kasih!'
     ].join('\n');
     try{
+      setManualDisconnect(false);
       showNetStatus('Mengirim tes cetak...', true, 3000);
       var ch = await connectThermalPrinter(false);
       await writeChunks(ch, encodeEscPos(sample));
@@ -598,8 +628,13 @@
 
   function onBtDisconnected(){
     BT_STATE.characteristic = null;
-    showNetStatus('Koneksi printer terputus', false, 3000);
-    postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
+    var devName = BT_STATE.device && BT_STATE.device.name;
+    postBtStatusToFrame(false, devName);
+    if(isManualDisconnect()) return;
+    if(!document.hidden){
+      showNetStatus('Koneksi printer terputus — menyambung ulang...', false, 2500);
+      ensureBtStickiness('gatt-drop', false);
+    }
   }
 
   function encodeEscPos(text){
@@ -620,32 +655,102 @@
     return out;
   }
 
-  async function trySilentReconnect(){
-    if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected) return true;
-    try{
-      if(navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function'){
-        var savedName = localStorage.getItem('posSembakoBtName') || '';
-        var devs = await navigator.bluetooth.getDevices();
-        var match = devs.find(function(d){ return !savedName || d.name === savedName; }) || devs[0];
-        if(match && match.gatt){
-          BT_STATE.device = match;
-          match.removeEventListener('gattserverdisconnected', onBtDisconnected);
-          match.addEventListener('gattserverdisconnected', onBtDisconnected);
-          await match.gatt.connect();
-          var services = await match.gatt.getPrimaryServices();
-          for(var i = 0; i < services.length && !BT_STATE.characteristic; i++){
-            var chars = await services[i].getCharacteristics();
-            for(var j = 0; j < chars.length; j++){
-              var p = chars[j].properties;
-              if(p.write || p.writeWithoutResponse){ BT_STATE.characteristic = chars[j]; break; }
+  async function resolveWriteCharacteristic(device){
+    if(!device || !device.gatt) return null;
+    if(!device.gatt.connected) await device.gatt.connect();
+    var services = await device.gatt.getPrimaryServices();
+    for(var i = 0; i < services.length; i++){
+      var chars = await services[i].getCharacteristics();
+      for(var j = 0; j < chars.length; j++){
+        var p = chars[j].properties;
+        if(p.write || p.writeWithoutResponse) return chars[j];
+      }
+    }
+    return null;
+  }
+
+  async function trySilentReconnect(forceRetry){
+    if(isManualDisconnect()) return false;
+    if(isBtConnected()) return true;
+    if(BT_STATE.reconnectPromise) return BT_STATE.reconnectPromise;
+
+    var now = Date.now();
+    if(!forceRetry && (now - BT_STATE.lastReconnectAt) < 2500) return false;
+    BT_STATE.lastReconnectAt = now;
+
+    BT_STATE.reconnectPromise = (async function(){
+      try{
+        if(BT_STATE.device && BT_STATE.device.gatt){
+          var chExisting = await resolveWriteCharacteristic(BT_STATE.device);
+          if(chExisting){
+            BT_STATE.characteristic = chExisting;
+            return true;
+          }
+        }
+        if(navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function'){
+          var savedName = localStorage.getItem('posSembakoBtName') || '';
+          var devs = await navigator.bluetooth.getDevices();
+          var match = devs.find(function(d){ return !savedName || d.name === savedName; }) || devs[0];
+          if(match && match.gatt){
+            BT_STATE.device = match;
+            match.removeEventListener('gattserverdisconnected', onBtDisconnected);
+            match.addEventListener('gattserverdisconnected', onBtDisconnected);
+            var ch = await resolveWriteCharacteristic(match);
+            if(ch){
+              BT_STATE.characteristic = ch;
+              if(match.name) localStorage.setItem('posSembakoBtName', match.name);
+              return true;
             }
           }
-          if(BT_STATE.characteristic) return true;
         }
-      }
-    }catch(e){}
-    return false;
+      }catch(e){}
+      return false;
+    })();
+
+    try{
+      return await BT_STATE.reconnectPromise;
+    }finally{
+      BT_STATE.reconnectPromise = null;
+    }
   }
+
+  async function ensureBtStickiness(reason, notifyWhenConnected, targetWin){
+    if(isManualDisconnect()){
+      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name, targetWin);
+      return false;
+    }
+    var ok = isBtConnected() ? true : await trySilentReconnect(reason === 'resume' || reason === 'pageshow');
+    postBtStatusToFrame(ok, BT_STATE.device && BT_STATE.device.name, targetWin);
+    if(ok && notifyWhenConnected && !document.hidden){
+      showNetStatus('Printer Bluetooth tetap melekat', true, 2000);
+    }
+    return ok;
+  }
+
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) return;
+    setTimeout(function(){
+      ensureBtStickiness('resume', true);
+    }, 350);
+  });
+
+  window.addEventListener('pageshow', function(){
+    setTimeout(function(){
+      ensureBtStickiness('pageshow', false);
+    }, 300);
+  });
+
+  window.addEventListener('focus', function(){
+    if(document.hidden || isManualDisconnect()) return;
+    if(!isBtConnected()) ensureBtStickiness('focus', false);
+  });
+
+  setInterval(function(){
+    if(document.hidden || isManualDisconnect()) return;
+    if(BT_STATE.device && !isBtConnected()){
+      ensureBtStickiness('watchdog', false);
+    }
+  }, 15000);
 
   async function connectThermalPrinter(forceNew){
     if(!navigator.bluetooth) throw new Error('Browser/HP ini tidak mendukung Web Bluetooth.');
@@ -680,18 +785,10 @@
       BT_STATE.device = device;
       try{ localStorage.setItem('posSembakoBtName', device.name || 'Thermal 58mm'); }catch(e){}
     }
+    setManualDisconnect(false);
     device.removeEventListener('gattserverdisconnected', onBtDisconnected);
     device.addEventListener('gattserverdisconnected', onBtDisconnected);
-    if(!device.gatt.connected) await device.gatt.connect();
-    var services = await device.gatt.getPrimaryServices();
-    var targetChar = null;
-    for(var i=0; i<services.length && !targetChar; i++){
-      var chars = await services[i].getCharacteristics();
-      for(var j=0; j<chars.length; j++){
-        var p = chars[j].properties;
-        if(p.write || p.writeWithoutResponse){ targetChar = chars[j]; break; }
-      }
-    }
+    var targetChar = await resolveWriteCharacteristic(device);
     if(!targetChar) throw new Error('Characteristic write printer tidak ditemukan.');
     BT_STATE.characteristic = targetChar;
     postBtStatusToFrame(true, device.name);
@@ -739,11 +836,11 @@
       return;
     }
     if(data.type === 'POS_CHECK_BT' || data.type === 'MUMTAZ_CHECK_BT'){
-      var isConn = !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected);
-      if(!isConn && data.autoPair !== false){
-        isConn = await trySilentReconnect();
+      if(data.autoPair !== false && !isManualDisconnect()){
+        await ensureBtStickiness('check', false, srcWin);
+      } else {
+        postBtStatusToFrame(isBtConnected(), BT_STATE.device && BT_STATE.device.name, srcWin);
       }
-      postBtStatusToFrame(isConn, BT_STATE.device && BT_STATE.device.name, srcWin);
       return;
     }
     if(data.type === 'POS_CONNECT_BT' || data.type === 'MUMTAZ_CONNECT_BT'){
@@ -800,6 +897,8 @@
       return false;
     }
   }
+
+  ensureBtStickiness('init', false);
 </script>
 </body>
 </html>
