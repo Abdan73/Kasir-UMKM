@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="POS Sembako">
 <link id="favIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%230f766e'/%3E%3Ctext x='50%25' y='58%25' font-size='44' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EPOS%3C/text%3E%3C/svg%3E">
-<link id="appManifest" rel="manifest" href="manifest.webmanifest">
+<link id="appManifest" rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <title>POS Kasir Sembako</title>
@@ -46,15 +46,12 @@
     }
   }
 
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{touch-action:manipulation;-webkit-user-select:none;user-select:none;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
   html,body{
     margin:0;padding:0;width:100%;height:100%;height:100dvh;
     background:var(--bg);color:var(--text);
     overscroll-behavior-y:auto;
-  }
-  body{
-    -webkit-user-select:none;user-select:none;
-    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
   }
 
   #topProgress{
@@ -124,11 +121,10 @@
     height:calc(100dvh - env(safe-area-inset-top) - 54px);
   }
 
-  /* WIDGET PRINTER KECIL: tanpa latar belakang, bisa digeser bebas (drag) */
   #btTab{
     position:fixed;
     z-index:260;
-    width:36px;height:36px;
+    width:40px;height:40px;
     display:flex;align-items:center;justify-content:center;
     background:transparent;
     border:0;
@@ -137,32 +133,39 @@
     color:var(--warn);
     cursor:grab;
     touch-action:none;
+    user-select:none;
     filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));
-    transition:color .2s ease, transform .12s ease;
+    transition:left .36s cubic-bezier(0.22, 1.35, 0.36, 1), top .36s cubic-bezier(0.22, 1.35, 0.36, 1), color .2s ease, transform .14s ease;
   }
-  #btTab.dragging{cursor:grabbing;transform:scale(1.12)}
-  #btTab svg{width:21px;height:21px;display:block;pointer-events:none}
+  #btTab.dragging{
+    transition:color .2s ease, transform .12s ease;
+    cursor:grabbing;
+    transform:scale(1.14);
+  }
+  #btTab svg{width:22px;height:22px;display:block;pointer-events:none}
   #btTab.connected{color:var(--ok)}
 
-  /* Backdrop & Modal Pairing Modern */
   #btBackdrop{
     display:none;position:fixed;inset:0;
-    background:rgba(15,23,42,.52);
+    background:rgba(15,23,42,.56);
     backdrop-filter:blur(4px);
     z-index:290;
     align-items:center;justify-content:center;
-    padding:16px;
+    padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
   #btBackdrop.show{display:flex}
 
   #btModal{
-    width:min(400px,100%);
+    width:min(400px, 100%);
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
     background:var(--surface);color:var(--text);
     border:1px solid var(--border);
     border-radius:18px;
-    padding:18px;
+    padding:15px;
     box-shadow:0 24px 60px rgba(0,0,0,.35);
-    display:flex;flex-direction:column;gap:12px;
+    display:flex;flex-direction:column;gap:10px;
     animation:modalPop .18s ease-out;
   }
   @keyframes modalPop{
@@ -170,30 +173,31 @@
     to{opacity:1;transform:translateY(0) scale(1)}
   }
   .btModalHead{
-    display:flex;justify-content:space-between;align-items:center;
-    padding-bottom:10px;border-bottom:1px solid var(--border);
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding-bottom:9px;border-bottom:1px solid var(--border);
   }
-  .btModalTitle{display:flex;align-items:center;gap:10px}
+  .btModalTitle{display:flex;align-items:center;gap:9px;min-width:0}
   .btBadgeIcon{
-    width:36px;height:36px;border-radius:10px;
+    width:34px;height:34px;border-radius:10px;flex-shrink:0;
     background:var(--accent-soft);color:var(--accent);
     display:flex;align-items:center;justify-content:center;
   }
-  .btModalHead b{font-size:15px;display:block}
-  .btModalHead small{font-size:11px;color:var(--muted)}
+  .btModalHead b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btModalHead small{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .btCloseBtn{
     background:var(--surface2);color:var(--text);border:1px solid var(--border);
-    width:32px;height:32px;border-radius:99px;font-weight:800;font-size:14px;cursor:pointer;
+    width:32px;height:32px;border-radius:99px;font-weight:800;font-size:14px;cursor:pointer;flex-shrink:0;
   }
   #btModalStatus{
-    font-size:12px;line-height:1.5;
+    font-size:12px;line-height:1.45;
     background:var(--surface2);border:1px solid var(--border);
-    border-radius:12px;padding:11px 12px;
+    border-radius:12px;padding:10px 11px;
+    overflow-wrap:anywhere;
   }
-  .btGrid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btGrid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
   .btActBtn{
     width:100%;border:0;border-radius:10px;
-    padding:11px 12px;font-size:12px;font-weight:800;
+    padding:10px 10px;font-size:12px;font-weight:800;
     color:#fff;background:var(--accent);cursor:pointer;
   }
   .btActBtn.green{background:var(--ok)}
@@ -202,15 +206,25 @@
   .btActBtn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
   .btActBtn:active{transform:scale(.98)}
   .btInput{
-    width:100%;padding:10px 11px;border:1px solid var(--border);
-    border-radius:10px;font-size:12px;outline:none;
+    width:100%;padding:9px 11px;border:1px solid var(--border);
+    border-radius:10px;font-size:13px;outline:none;
     background:var(--surface2);color:var(--text);
   }
   .btModalFoot{
-    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
     padding-top:8px;border-top:1px solid var(--border);font-size:11px;
   }
   .btModalFoot a{color:var(--muted);font-weight:700;text-decoration:underline}
+
+  @media (max-width: 380px){
+    #btModal{padding:12px;border-radius:15px;gap:8px}
+    .btGrid2{grid-template-columns:1fr}
+    .btInput{font-size:16px}
+  }
+  @media (max-height: 500px) and (orientation: landscape){
+    #btBackdrop{align-items:flex-end}
+    #btModal{max-height:calc(100dvh - 16px);padding:12px;gap:8px}
+  }
 </style>
 </head>
 <body>
@@ -225,7 +239,6 @@
 
 <div id="netToast"></div>
 
-<!-- WIDGET PRINTER KECIL (TANPA LATAR BELAKANG, BISA DI-DRAG BEBAS) -->
 <button type="button" id="btTab" title="Geser atau tap untuk pengaturan printer">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <polyline points="6 9 6 2 18 2 18 9"/>
@@ -234,7 +247,6 @@
   </svg>
 </button>
 
-<!-- MODAL PAIRING MODERN -->
 <div id="btBackdrop" onclick="if(event.target===this)toggleBtModal(false)">
   <div id="btModal" role="dialog" aria-modal="true" aria-label="Pairing Printer Bluetooth">
     <div class="btModalHead">
@@ -248,7 +260,7 @@
         </div>
         <div>
           <b>Bridge Printer Thermal</b>
-          <small>Web Bluetooth ESC/POS</small>
+          <small>Web Bluetooth + Dart Offline</small>
         </div>
       </div>
       <button type="button" class="btCloseBtn" onclick="toggleBtModal(false)">✕</button>
@@ -271,7 +283,8 @@
 
     <div class="btModalFoot">
       <button type="button" class="btActBtn ghost" style="padding:7px 10px;width:auto" onclick="resetBtPosition()">Reset Posisi Ikon</button>
-      <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">RawBT Cadangan</a>
+      <button type="button" class="btActBtn ghost" style="padding:7px 10px;width:auto" onclick="DartBridge.send('DART_FLUSH_QUEUE', {})">Sync Antrean</button>
+      <a href="https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter" target="_blank" rel="noopener noreferrer">RawBT</a>
     </div>
   </div>
 </div>
@@ -295,7 +308,6 @@
   var netToast = document.getElementById('netToast');
   var netTimer = null;
   var shellBg = document.getElementById('shellBg');
-  var shellStatus = document.getElementById('shellStatus');
   var BRAND_KEY = 'posSembakoBrandingV1';
   var BT_MANUAL_DISCONNECT_KEY = 'posSembakoBtManualDisconnect';
   var DEFAULT_ICON_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#0f766e"/><text x="50%" y="58%" font-size="44" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" fill="white">POS</text></svg>');
@@ -316,6 +328,38 @@
       else localStorage.removeItem(BT_MANUAL_DISCONNECT_KEY);
     }catch(e){}
   }
+
+  var DartBridge = {
+    bgActive: false,
+    btConnected: false,
+    btName: '',
+    pendingQueue: 0,
+    send: function(type, payload){
+      var msg = Object.assign({ type: type, ts: Date.now() }, payload || {});
+      try{
+        if(window.DartPosChannel && typeof window.DartPosChannel.postMessage === 'function'){
+          window.DartPosChannel.postMessage(JSON.stringify(msg));
+        }
+      }catch(e){}
+      [window.parent, window.top].forEach(function(t){
+        try{ if(t && t !== window) t.postMessage(msg, '*'); }catch(e){}
+      });
+    },
+    enqueueTrx: function(payload){
+      var enriched = Object.assign({ localId: 'OFF-' + Date.now() }, payload || {});
+      this.send('DART_ENQUEUE_TRX', { payload: enriched });
+    },
+    syncLifecycle: function(stateName){
+      this.bgActive = (stateName === 'paused' || stateName === 'hidden' || stateName === 'inactive');
+      this.send('DART_BG_SYNC', {
+        lifecycle: stateName,
+        manualDisconnect: isManualDisconnect(),
+        btConnected: isBtConnected(),
+        btName: (BT_STATE.device && BT_STATE.device.name) || this.btName || ''
+      });
+    }
+  };
+  window.DartBridge = DartBridge;
 
   function applyBranding(cfg, syncToFrame){
     if(!cfg || typeof cfg !== 'object') return;
@@ -345,29 +389,11 @@
       if(!m.getAttribute('media')) m.setAttribute('content', BRAND_STATE.themeColor);
     });
 
-    try{
-      var manifestObj = {
-        name: BRAND_STATE.title,
-        short_name: BRAND_STATE.shortName,
-        start_url: './',
-        display: 'standalone',
-        background_color: BRAND_STATE.themeColor,
-        theme_color: BRAND_STATE.themeColor,
-        icons: [{ src: BRAND_STATE.iconUrl, sizes: '192x192', type: 'image/png' }]
-      };
-      var mLink = document.getElementById('appManifest');
-      if(mLink){
-        var mBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
-        mLink.href = URL.createObjectURL(mBlob);
-      }
-    }catch(e){}
-
     try{ localStorage.setItem(BRAND_KEY, JSON.stringify(BRAND_STATE)); }catch(e){}
+    try{ DartBridge.send('DART_CACHE_BOOTSTRAP', { bootstrap: { branding: BRAND_STATE } }); }catch(e){}
 
     if(syncToFrame && frame && frame.contentWindow){
-      try{
-        frame.contentWindow.postMessage({ type: 'POS_BRANDING_SYNC', branding: BRAND_STATE }, '*');
-      }catch(e){}
+      try{ frame.contentWindow.postMessage({ type: 'POS_BRANDING_SYNC', branding: BRAND_STATE }, '*'); }catch(e){}
     }
   }
 
@@ -384,9 +410,7 @@
     sembunyikanProgres();
     try{ localStorage.setItem('posSembakoFrameOk', String(Date.now())); }catch(e){}
     applyBranding(BRAND_STATE, true);
-    setTimeout(function(){
-      ensureBtStickiness('frame-load', false);
-    }, 500);
+    setTimeout(function(){ ensureBtStickiness('frame-load', false); }, 500);
   });
   setTimeout(sembunyikanProgres, 4500);
 
@@ -409,9 +433,10 @@
     netTimer = setTimeout(function(){ netToast.classList.remove('show'); }, typeof durasiMs === 'number' ? durasiMs : 3000);
   }
 
-  window.addEventListener('offline', function(){ showNetStatus('Internet terputus', false, 3000); });
+  window.addEventListener('offline', function(){ showNetStatus('Internet terputus — mode offline', false, 3000); });
   window.addEventListener('online', function(){
-    showNetStatus('Internet tersambung kembali', true, 3000);
+    showNetStatus('Internet tersambung — sinkronisasi...', true, 3000);
+    DartBridge.send('DART_FLUSH_QUEUE', {});
     ensureBtStickiness('online', false);
   });
 
@@ -437,64 +462,69 @@
     banner.style.display = 'none';
   }
 
-  var BT_POS_KEY = 'posSembakoBtXY';
+  var BT_POS_KEY = 'posSembakoBtEdgeV1';
   var btTab = document.getElementById('btTab');
   var dragInfo = { active: false, moved: false, startX: 0, startY: 0, origLeft: 0, origTop: 0 };
 
-  function placeBtIcon(left, top){
-    var maxX = Math.max(8, window.innerWidth - 44);
-    var maxY = Math.max(8, window.innerHeight - 44);
+  function clampVertical(top){
+    var minY = 12;
+    var maxY = Math.max(minY, window.innerHeight - 52);
+    return Math.min(maxY, Math.max(minY, top));
+  }
+  function placeBtFree(left, top){
+    var maxX = Math.max(8, window.innerWidth - 48);
     var x = Math.min(maxX, Math.max(8, left));
-    var y = Math.min(maxY, Math.max(8, top));
+    var y = clampVertical(top);
     btTab.style.left = x + 'px';
     btTab.style.top = y + 'px';
     btTab.style.right = 'auto';
     btTab.style.bottom = 'auto';
     return { x: x, y: y };
   }
-
+  function snapBtToNearestEdge(currentLeft, currentTop){
+    var center = currentLeft + (btTab.offsetWidth || 40) / 2;
+    var snapLeft = center < window.innerWidth / 2;
+    var edgeX = snapLeft ? 8 : Math.max(8, window.innerWidth - 48);
+    var y = clampVertical(currentTop);
+    btTab.style.left = edgeX + 'px';
+    btTab.style.top = y + 'px';
+    btTab.style.right = 'auto';
+    btTab.style.bottom = 'auto';
+    return { side: snapLeft ? 'left' : 'right', y: y };
+  }
   function resetBtPosition(){
     try{ localStorage.removeItem(BT_POS_KEY); }catch(e){}
-    placeBtIcon(window.innerWidth - 54, window.innerHeight - 62);
-    showNetStatus('Posisi ikon printer direset', true, 2000);
+    snapBtToNearestEdge(window.innerWidth - 48, window.innerHeight - 86);
+    showNetStatus('Posisi ikon printer direset ke tepi', true, 2000);
   }
-
   (function restoreBtPosition(){
     try{
       var saved = JSON.parse(localStorage.getItem(BT_POS_KEY) || 'null');
-      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
-        placeBtIcon(saved.x, saved.y);
+      if(saved && (saved.side === 'left' || saved.side === 'right') && typeof saved.y === 'number'){
+        placeBtFree(saved.side === 'left' ? 8 : Math.max(8, window.innerWidth - 48), saved.y);
         return;
       }
     }catch(e){}
-    placeBtIcon(window.innerWidth - 54, window.innerHeight - 62);
+    snapBtToNearestEdge(window.innerWidth - 48, window.innerHeight - 86);
   })();
-
   window.addEventListener('resize', function(){
     var r = btTab.getBoundingClientRect();
-    placeBtIcon(r.left, r.top);
+    snapBtToNearestEdge(r.left, r.top);
   });
-
   btTab.addEventListener('pointerdown', function(e){
     var r = btTab.getBoundingClientRect();
-    dragInfo.active = true;
-    dragInfo.moved = false;
-    dragInfo.startX = e.clientX;
-    dragInfo.startY = e.clientY;
-    dragInfo.origLeft = r.left;
-    dragInfo.origTop = r.top;
+    dragInfo.active = true; dragInfo.moved = false;
+    dragInfo.startX = e.clientX; dragInfo.startY = e.clientY;
+    dragInfo.origLeft = r.left; dragInfo.origTop = r.top;
     btTab.classList.add('dragging');
     try{ btTab.setPointerCapture(e.pointerId); }catch(err){}
   });
-
   btTab.addEventListener('pointermove', function(e){
     if(!dragInfo.active) return;
-    var dx = e.clientX - dragInfo.startX;
-    var dy = e.clientY - dragInfo.startY;
+    var dx = e.clientX - dragInfo.startX, dy = e.clientY - dragInfo.startY;
     if(Math.hypot(dx, dy) > 6) dragInfo.moved = true;
-    if(dragInfo.moved) placeBtIcon(dragInfo.origLeft + dx, dragInfo.origTop + dy);
+    if(dragInfo.moved) placeBtFree(dragInfo.origLeft + dx, dragInfo.origTop + dy);
   });
-
   function finishBtDrag(e){
     if(!dragInfo.active) return;
     dragInfo.active = false;
@@ -502,8 +532,8 @@
     try{ btTab.releasePointerCapture(e.pointerId); }catch(err){}
     if(dragInfo.moved){
       var r = btTab.getBoundingClientRect();
-      var pos = placeBtIcon(r.left, r.top);
-      try{ localStorage.setItem(BT_POS_KEY, JSON.stringify(pos)); }catch(err){}
+      var snapped = snapBtToNearestEdge(r.left, r.top);
+      try{ localStorage.setItem(BT_POS_KEY, JSON.stringify(snapped)); }catch(err){}
     } else {
       toggleBtModal(true);
     }
@@ -517,12 +547,11 @@
     var open = typeof force === 'boolean' ? force : !backdrop.classList.contains('show');
     backdrop.classList.toggle('show', open);
     if(open){
-      var isConn = isBtConnected();
-      updateBtWidgetUI(isConn, BT_STATE.device && BT_STATE.device.name);
+      var isConn = isBtConnected() || DartBridge.btConnected;
+      updateBtWidgetUI(isConn, (BT_STATE.device && BT_STATE.device.name) || DartBridge.btName);
       if(!isConn && !isManualDisconnect()) ensureBtStickiness('modal-open', false);
     }
   }
-
   function saveBtFilterName(val){
     try{ localStorage.setItem('posSembakoBtFilter', String(val || '').trim()); }catch(e){}
   }
@@ -532,70 +561,52 @@
     if(fInp && savedFilter) fInp.value = savedFilter;
   }catch(e){}
 
-  var BT_STATE = {
-    device: null,
-    characteristic: null,
-    reconnectPromise: null,
-    lastReconnectAt: 0
-  };
+  var BT_STATE = { device: null, characteristic: null, reconnectPromise: null, lastReconnectAt: 0 };
   var BT_SERVICES = [
     '000018f0-0000-1000-8000-00805f9b34fb',
     'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
     '49535343-fe7d-4ae5-8fa9-9fafd205e455',
     '0000ff00-0000-1000-8000-00805f9b34fb'
   ];
-
   function isBtConnected(){
     return !!(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected && BT_STATE.characteristic);
   }
-
   function updateBtWidgetUI(connected, name){
     var st = document.getElementById('btModalStatus');
-    var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
+    var devName = name || DartBridge.btName || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
     btTab.classList.toggle('connected', !!connected);
     if(st){
-      var stickInfo = isManualDisconnect() ? 'Mode: Dilupakan manual' : 'Mode: Melekat otomatis';
+      var stickInfo = isManualDisconnect() ? 'Dilupakan manual' : 'Melekat + Dart BG';
       st.innerHTML = connected
-        ? 'Status: <b style="color:var(--ok)">Terhubung</b> (' + stickInfo + ')<br>Perangkat: <b>' + devName + '</b>'
-        : 'Status: <b style="color:var(--warn)">Belum terhubung</b> (' + stickInfo + ')<br>Terakhir: ' + devName;
+        ? 'Status: <b style="color:var(--ok)">Terhubung</b> (' + stickInfo + ')<br>Perangkat: <b>' + devName + '</b> | Antrean: <b>' + DartBridge.pendingQueue + '</b>'
+        : 'Status: <b style="color:var(--warn)">Belum terhubung</b> (' + stickInfo + ')<br>Terakhir: ' + devName + ' | Antrean: <b>' + DartBridge.pendingQueue + '</b>';
     }
   }
-
   async function widgetConnectBt(forceNew){
     try{
       setManualDisconnect(false);
+      DartBridge.send('DART_CONNECT_BT', { forceNew: !!forceNew });
       showNetStatus(forceNew ? 'Silakan pilih printer baru' : 'Mencari printer Bluetooth...', true, 3000);
       await connectThermalPrinter(!!forceNew);
       showNetStatus('Printer siap & melekat', true, 3000);
     }catch(err){
+      if(DartBridge.btConnected){ postBtStatusToFrame(true, DartBridge.btName); return; }
       showNetStatus(pesanRamahBt(err, 'Gagal menghubungkan printer'), false, 3000);
       postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
     }
   }
   function widgetForgetBt(){
     setManualDisconnect(true);
-    try{
-      if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected){
-        BT_STATE.device.gatt.disconnect();
-      }
-    }catch(err){}
-    BT_STATE.device = null;
-    BT_STATE.characteristic = null;
-    BT_STATE.reconnectPromise = null;
+    DartBridge.btConnected = false;
+    DartBridge.send('DART_DISCONNECT_BT', {});
+    try{ if(BT_STATE.device && BT_STATE.device.gatt && BT_STATE.device.gatt.connected) BT_STATE.device.gatt.disconnect(); }catch(err){}
+    BT_STATE.device = null; BT_STATE.characteristic = null; BT_STATE.reconnectPromise = null;
     try{ localStorage.removeItem('posSembakoBtName'); }catch(e){}
     postBtStatusToFrame(false, 'Thermal 58mm');
     showNetStatus('Perangkat dilupakan & diputus', false, 3000);
   }
   async function widgetTestPrint(){
-    var sample = [
-      BRAND_STATE.title.toUpperCase(),
-      '--------------------------------',
-      'TES CETAK PRINTER',
-      'Status : Printer Siap',
-      'Waktu  : ' + new Date().toLocaleString('id-ID'),
-      '--------------------------------',
-      'Terima kasih!'
-    ].join('\n');
+    var sample = [BRAND_STATE.title.toUpperCase(), '--------------------------------', 'TES CETAK PRINTER', 'Waktu: ' + new Date().toLocaleString('id-ID'), '--------------------------------'].join('\n');
     try{
       setManualDisconnect(false);
       showNetStatus('Mengirim tes cetak...', true, 3000);
@@ -603,58 +614,42 @@
       await writeChunks(ch, encodeEscPos(sample));
       showNetStatus('Tes cetak berhasil', true, 3000);
     }catch(err){
-      showNetStatus(pesanRamahBt(err, 'Gagal tes cetak') + ' — membuka RawBT', false, 3000);
+      DartBridge.send('DART_PRINT_ESC', { text: sample, isTest: true });
+      if(DartBridge.btConnected){ showNetStatus('Dikirim ke antrean printer Dart', true, 3000); return; }
+      showNetStatus(pesanRamahBt(err, 'Gagal tes cetak') + ' — RawBT', false, 3000);
       postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name);
       triggerRawBtFallback(sample);
     }
   }
   function postBtStatusToFrame(connected, name, targetWin){
-    var devName = name || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
+    var devName = name || DartBridge.btName || (function(){ try{ return localStorage.getItem('posSembakoBtName'); }catch(e){ return ''; } })() || 'Thermal 58mm';
     updateBtWidgetUI(connected, devName);
-    var payloadPos = { type: 'POS_BT_STATUS', connected: !!connected, name: devName };
-    var payloadMumtaz = { type: 'MUMTAZ_BT_STATUS', connected: !!connected, name: devName };
     var targets = [];
     if(frame && frame.contentWindow) targets.push(frame.contentWindow);
     if(targetWin && targets.indexOf(targetWin) === -1) targets.push(targetWin);
     for(var i = 0; i < targets.length; i++){
       try{
-        targets[i].postMessage(payloadPos, '*');
-        targets[i].postMessage(payloadMumtaz, '*');
+        targets[i].postMessage({ type: 'POS_BT_STATUS', connected: !!connected, name: devName }, '*');
+        targets[i].postMessage({ type: 'MUMTAZ_BT_STATUS', connected: !!connected, name: devName }, '*');
       }catch(err){}
     }
   }
-
   updateBtWidgetUI(false, '');
 
   function onBtDisconnected(){
     BT_STATE.characteristic = null;
-    var devName = BT_STATE.device && BT_STATE.device.name;
-    postBtStatusToFrame(false, devName);
-    if(isManualDisconnect()) return;
-    if(!document.hidden){
-      showNetStatus('Koneksi printer terputus — menyambung ulang...', false, 2500);
-      ensureBtStickiness('gatt-drop', false);
-    }
+    postBtStatusToFrame(DartBridge.btConnected, BT_STATE.device && BT_STATE.device.name);
+    if(!isManualDisconnect() && !document.hidden) ensureBtStickiness('gatt-drop', false);
   }
-
   function encodeEscPos(text){
-    var clean = String(text || '')
-      .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
-      .replace(/[^\x20-\x7E\n\r]/g, ' ')
-      .replace(/\r\n/g, '\n');
-    var encoder = new TextEncoder();
-    var body = encoder.encode(clean);
-    var init = new Uint8Array([0x1B, 0x40]);
-    var alignLeft = new Uint8Array([0x1B, 0x61, 0x00]);
-    var feedCut = new Uint8Array([0x0A, 0x0A, 0x0A]);
-    var out = new Uint8Array(init.length + alignLeft.length + body.length + feedCut.length);
-    out.set(init, 0);
-    out.set(alignLeft, init.length);
-    out.set(body, init.length + alignLeft.length);
-    out.set(feedCut, init.length + alignLeft.length + body.length);
+    var clean = String(text || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/[^\x20-\x7E\n\r]/g, ' ').replace(/\r\n/g, '\n');
+    var body = new TextEncoder().encode(clean);
+    var init = new Uint8Array([0x1B, 0x40, 0x1B, 0x61, 0x00]);
+    var cut = new Uint8Array([0x0A, 0x0A, 0x0A]);
+    var out = new Uint8Array(init.length + body.length + cut.length);
+    out.set(init, 0); out.set(body, init.length); out.set(cut, init.length + body.length);
     return out;
   }
-
   async function resolveWriteCharacteristic(device){
     if(!device || !device.gatt) return null;
     if(!device.gatt.connected) await device.gatt.connect();
@@ -662,31 +657,20 @@
     for(var i = 0; i < services.length; i++){
       var chars = await services[i].getCharacteristics();
       for(var j = 0; j < chars.length; j++){
-        var p = chars[j].properties;
-        if(p.write || p.writeWithoutResponse) return chars[j];
+        if(chars[j].properties.write || chars[j].properties.writeWithoutResponse) return chars[j];
       }
     }
     return null;
   }
-
   async function trySilentReconnect(forceRetry){
     if(isManualDisconnect()) return false;
     if(isBtConnected()) return true;
     if(BT_STATE.reconnectPromise) return BT_STATE.reconnectPromise;
-
     var now = Date.now();
     if(!forceRetry && (now - BT_STATE.lastReconnectAt) < 2500) return false;
     BT_STATE.lastReconnectAt = now;
-
     BT_STATE.reconnectPromise = (async function(){
       try{
-        if(BT_STATE.device && BT_STATE.device.gatt){
-          var chExisting = await resolveWriteCharacteristic(BT_STATE.device);
-          if(chExisting){
-            BT_STATE.characteristic = chExisting;
-            return true;
-          }
-        }
         if(navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function'){
           var savedName = localStorage.getItem('posSembakoBtName') || '';
           var devs = await navigator.bluetooth.getDevices();
@@ -696,91 +680,43 @@
             match.removeEventListener('gattserverdisconnected', onBtDisconnected);
             match.addEventListener('gattserverdisconnected', onBtDisconnected);
             var ch = await resolveWriteCharacteristic(match);
-            if(ch){
-              BT_STATE.characteristic = ch;
-              if(match.name) localStorage.setItem('posSembakoBtName', match.name);
-              return true;
-            }
+            if(ch){ BT_STATE.characteristic = ch; return true; }
           }
         }
       }catch(e){}
       return false;
     })();
-
-    try{
-      return await BT_STATE.reconnectPromise;
-    }finally{
-      BT_STATE.reconnectPromise = null;
-    }
+    try{ return await BT_STATE.reconnectPromise; } finally { BT_STATE.reconnectPromise = null; }
   }
-
   async function ensureBtStickiness(reason, notifyWhenConnected, targetWin){
-    if(isManualDisconnect()){
-      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name, targetWin);
-      return false;
-    }
+    if(isManualDisconnect()){ postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name, targetWin); return false; }
     var ok = isBtConnected() ? true : await trySilentReconnect(reason === 'resume' || reason === 'pageshow');
-    postBtStatusToFrame(ok, BT_STATE.device && BT_STATE.device.name, targetWin);
-    if(ok && notifyWhenConnected && !document.hidden){
-      showNetStatus('Printer Bluetooth tetap melekat', true, 2000);
-    }
+    if(!ok && DartBridge.btConnected) ok = true;
+    postBtStatusToFrame(ok, (BT_STATE.device && BT_STATE.device.name) || DartBridge.btName, targetWin);
+    if(ok && notifyWhenConnected && !document.hidden) showNetStatus('Printer Bluetooth tetap melekat', true, 2000);
     return ok;
   }
-
   document.addEventListener('visibilitychange', function(){
-    if(document.hidden) return;
-    setTimeout(function(){
-      ensureBtStickiness('resume', true);
-    }, 350);
+    if(document.hidden){ DartBridge.syncLifecycle('hidden'); return; }
+    DartBridge.syncLifecycle('visible');
+    setTimeout(function(){ ensureBtStickiness('resume', true); }, 350);
   });
-
-  window.addEventListener('pageshow', function(){
-    setTimeout(function(){
-      ensureBtStickiness('pageshow', false);
-    }, 300);
-  });
-
-  window.addEventListener('focus', function(){
-    if(document.hidden || isManualDisconnect()) return;
-    if(!isBtConnected()) ensureBtStickiness('focus', false);
-  });
-
-  setInterval(function(){
-    if(document.hidden || isManualDisconnect()) return;
-    if(BT_STATE.device && !isBtConnected()){
-      ensureBtStickiness('watchdog', false);
-    }
-  }, 15000);
+  window.addEventListener('pageshow', function(){ DartBridge.syncLifecycle('pageshow'); setTimeout(function(){ ensureBtStickiness('pageshow', false); }, 300); });
+  setInterval(function(){ if(!document.hidden && !isManualDisconnect() && BT_STATE.device && !isBtConnected()) ensureBtStickiness('watchdog', false); }, 15000);
 
   async function connectThermalPrinter(forceNew){
     if(!navigator.bluetooth) throw new Error('Browser/HP ini tidak mendukung Web Bluetooth.');
     var device = BT_STATE.device;
     if(forceNew && device){
-      try{
-        device.removeEventListener('gattserverdisconnected', onBtDisconnected);
-        if(device.gatt && device.gatt.connected) device.gatt.disconnect();
-      }catch(e){}
+      try{ device.removeEventListener('gattserverdisconnected', onBtDisconnected); if(device.gatt && device.gatt.connected) device.gatt.disconnect(); }catch(e){}
       BT_STATE.device = null; BT_STATE.characteristic = null; device = null;
     }
     if(!device){
       var customFilter = '';
-      try{
-        var inp = document.getElementById('btFilterName');
-        customFilter = (inp && inp.value ? inp.value : localStorage.getItem('posSembakoBtFilter') || '').trim();
-      }catch(e){}
-
+      try{ var inp = document.getElementById('btFilterName'); customFilter = (inp && inp.value ? inp.value : localStorage.getItem('posSembakoBtFilter') || '').trim(); }catch(e){}
       var reqOptions = customFilter
         ? { filters: [{ namePrefix: customFilter }], optionalServices: BT_SERVICES }
-        : {
-            filters: [
-              { namePrefix: 'RPP' }, { namePrefix: 'PRJ' }, { namePrefix: 'MPT' },
-              { namePrefix: 'MTP' }, { namePrefix: 'POS' }, { namePrefix: 'PT-' },
-              { namePrefix: 'BT-' }, { namePrefix: 'Printer' }, { namePrefix: 'Thermal' },
-              { services: ['000018f0-0000-1000-8000-00805f9b34fb'] }
-            ],
-            optionalServices: BT_SERVICES
-          };
-
+        : { filters: [{ namePrefix: 'RPP' }, { namePrefix: 'PRJ' }, { namePrefix: 'MPT' }, { namePrefix: 'MTP' }, { namePrefix: 'POS' }, { namePrefix: 'Thermal' }, { services: ['000018f0-0000-1000-8000-00805f9b34fb'] }], optionalServices: BT_SERVICES };
       device = await navigator.bluetooth.requestDevice(reqOptions);
       BT_STATE.device = device;
       try{ localStorage.setItem('posSembakoBtName', device.name || 'Thermal 58mm'); }catch(e){}
@@ -794,7 +730,6 @@
     postBtStatusToFrame(true, device.name);
     return targetChar;
   }
-
   async function writeChunks(char, bytes){
     var chunkSize = 180;
     for(var i=0; i<bytes.length; i+=chunkSize){
@@ -805,78 +740,89 @@
     }
   }
 
-  var lastPrintHash = '';
-  var lastPrintAt = 0;
-
+  var lastPrintHash = ''; var lastPrintAt = 0;
   function postPrintResultToFrame(ok, error, targetWin){
-    var msg = ok
-      ? { type: 'POS_PRINT_RESULT', ok: true }
-      : { type: 'POS_PRINT_RESULT', ok: false, fallback: 'rawbt', error: error || 'Gagal cetak' };
-    var msgMumtaz = ok
-      ? { type: 'MUMTAZ_PRINT_RESULT', ok: true }
-      : { type: 'MUMTAZ_PRINT_RESULT', ok: false, fallback: 'rawbt', error: error || 'Gagal cetak' };
     var targets = [];
     if(frame && frame.contentWindow) targets.push(frame.contentWindow);
     if(targetWin && targets.indexOf(targetWin) === -1) targets.push(targetWin);
     for(var i = 0; i < targets.length; i++){
       try{
-        targets[i].postMessage(msg, '*');
-        targets[i].postMessage(msgMumtaz, '*');
+        targets[i].postMessage(ok ? { type: 'POS_PRINT_RESULT', ok: true } : { type: 'POS_PRINT_RESULT', ok: false, fallback: 'rawbt', error: error || 'Gagal cetak' }, '*');
       }catch(e){}
     }
   }
 
-  window.addEventListener('message', async function(e){
-    var data = e.data;
+  function handleBridgeMessage(data, srcWin){
+    if(typeof data === 'string'){ try{ data = JSON.parse(data); }catch(e){ return; } }
     if(!data || typeof data !== 'object') return;
-    var srcWin = e.source || null;
 
-    if(data.type === 'POS_BRANDING_UPDATE' && data.branding){
-      applyBranding(data.branding, true);
+    if(data.type === 'DART_BT_STATUS'){
+      DartBridge.btConnected = !!data.connected;
+      if(data.name) DartBridge.btName = data.name;
+      postBtStatusToFrame(DartBridge.btConnected, DartBridge.btName, srcWin);
       return;
     }
+    if(data.type === 'DART_BG_STATE'){
+      DartBridge.bgActive = !!data.background;
+      if(typeof data.pendingQueue === 'number') DartBridge.pendingQueue = data.pendingQueue;
+      if(typeof data.btConnected === 'boolean'){ DartBridge.btConnected = data.btConnected; postBtStatusToFrame(DartBridge.btConnected, data.name || DartBridge.btName, srcWin); }
+      return;
+    }
+    if(data.type === 'DART_QUEUE_STATUS'){
+      DartBridge.pendingQueue = Number(data.pending || 0);
+      updateBtWidgetUI(isBtConnected() || DartBridge.btConnected, DartBridge.btName);
+      if(DartBridge.pendingQueue > 0) showNetStatus('Semi-online: ' + DartBridge.pendingQueue + ' transaksi menunggu sync', false, 2500);
+      return;
+    }
+    if(data.type === 'DART_SYNC_RESULT'){
+      DartBridge.pendingQueue = Number(data.pending || 0);
+      updateBtWidgetUI(isBtConnected() || DartBridge.btConnected, DartBridge.btName);
+      if(Number(data.synced || 0) > 0) showNetStatus('Sync ' + data.synced + ' transaksi offline berhasil', true, 3000);
+      return;
+    }
+    if(data.type === 'DART_BOOTSTRAP_CACHE' && data.bootstrap){
+      try{ localStorage.setItem('posBootstrapCacheV1', JSON.stringify(data.bootstrap)); }catch(e){}
+      return;
+    }
+    if(data.type === 'DART_PRINT_RESULT'){
+      postPrintResultToFrame(!!data.ok, data.error || '', srcWin);
+      return;
+    }
+    if(data.type === 'POS_BRANDING_UPDATE' && data.branding){ applyBranding(data.branding, true); return; }
     if(data.type === 'POS_CHECK_BT' || data.type === 'MUMTAZ_CHECK_BT'){
-      if(data.autoPair !== false && !isManualDisconnect()){
-        await ensureBtStickiness('check', false, srcWin);
-      } else {
-        postBtStatusToFrame(isBtConnected(), BT_STATE.device && BT_STATE.device.name, srcWin);
-      }
+      DartBridge.send('DART_CHECK_BT', { autoPair: data.autoPair !== false && !isManualDisconnect() });
+      ensureBtStickiness('check', false, srcWin);
       return;
     }
-    if(data.type === 'POS_CONNECT_BT' || data.type === 'MUMTAZ_CONNECT_BT'){
-      widgetConnectBt(!!data.forceNew);
-      return;
-    }
-    if(data.type === 'POS_DISCONNECT_BT' || data.type === 'MUMTAZ_DISCONNECT_BT'){
-      widgetForgetBt();
-      return;
-    }
+    if(data.type === 'POS_CONNECT_BT' || data.type === 'MUMTAZ_CONNECT_BT'){ widgetConnectBt(!!data.forceNew); return; }
+    if(data.type === 'POS_DISCONNECT_BT' || data.type === 'MUMTAZ_DISCONNECT_BT'){ widgetForgetBt(); return; }
+    if(data.type === 'POS_ENQUEUE_TRX' && data.payload){ DartBridge.enqueueTrx(data.payload); return; }
 
     if(data.type !== 'PRINT_RAWBT' && data.type !== 'MUMTAZ_PRINT_ESC') return;
     var printText = data.text || '';
     var sig = printText.slice(0, 120) + '|' + printText.length;
     var now = Date.now();
-    if(sig === lastPrintHash && (now - lastPrintAt) < 900){
-      postPrintResultToFrame(true, '', srcWin);
-      return;
-    }
-    lastPrintHash = sig;
-    lastPrintAt = now;
+    if(sig === lastPrintHash && (now - lastPrintAt) < 900){ postPrintResultToFrame(true, '', srcWin); return; }
+    lastPrintHash = sig; lastPrintAt = now;
 
-    try{
-      showNetStatus('Mencetak struk...', true, 3000);
-      var ch = await connectThermalPrinter(false);
-      await writeChunks(ch, encodeEscPos(printText));
-      showNetStatus('Struk berhasil dicetak', true, 3000);
-      postPrintResultToFrame(true, '', srcWin);
-    }catch(err){
-      var msg = pesanRamahBt(err, 'Gagal mencetak struk');
-      showNetStatus(msg + ' — membuka RawBT', false, 3000);
-      postBtStatusToFrame(false, BT_STATE.device && BT_STATE.device.name, srcWin);
-      triggerRawBtFallback(printText);
-      postPrintResultToFrame(false, msg, srcWin);
-    }
-  });
+    (async function(){
+      try{
+        showNetStatus('Mencetak struk...', true, 3000);
+        var ch = await connectThermalPrinter(false);
+        await writeChunks(ch, encodeEscPos(printText));
+        showNetStatus('Struk berhasil dicetak', true, 3000);
+        postPrintResultToFrame(true, '', srcWin);
+      }catch(err){
+        if(DartBridge.btConnected){ DartBridge.send('DART_PRINT_ESC', { text: printText }); return; }
+        var msg = pesanRamahBt(err, 'Gagal mencetak struk');
+        showNetStatus(msg + ' — RawBT', false, 3000);
+        triggerRawBtFallback(printText);
+        postPrintResultToFrame(false, msg, srcWin);
+      }
+    })();
+  }
+  window.handleBridgeMessage = handleBridgeMessage;
+  window.addEventListener('message', function(e){ handleBridgeMessage(e.data, e.source || null); });
 
   function toBase64Utf8(bytes){
     var bin = '';
@@ -893,11 +839,15 @@
       a.click();
       setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 400);
       return true;
-    }catch(e){
-      return false;
-    }
+    }catch(e){ return false; }
   }
 
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+  DartBridge.syncLifecycle('init');
   ensureBtStickiness('init', false);
 </script>
 </body>
