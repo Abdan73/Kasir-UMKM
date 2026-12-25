@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="POS Sembako">
 <link id="favIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%230f766e'/%3E%3Ctext x='50%25' y='58%25' font-size='44' font-family='Arial,sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EPOS%3C/text%3E%3C/svg%3E">
+<link id="appleTouchIcon" rel="apple-touch-icon" href="">
 <link id="appManifest" rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -361,11 +362,67 @@
   };
   window.DartBridge = DartBridge;
 
+  var activeManifestUrl = '';
+
+  function guessImageMime_(url){
+    var s = String(url || '');
+    if(s.indexOf('data:image/png') === 0 || /\.png(\?|$)/i.test(s)) return 'image/png';
+    if(s.indexOf('data:image/svg') === 0 || /\.svg(\?|$)/i.test(s)) return 'image/svg+xml';
+    if(s.indexOf('data:image/webp') === 0 || /\.webp(\?|$)/i.test(s)) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  function syncDynamicManifest_(state){
+    var manifestLink = document.getElementById('appManifest');
+    if(!manifestLink || typeof Blob === 'undefined' || !URL || !URL.createObjectURL) return;
+    var iconSrc = state.iconUrl || DEFAULT_ICON_SVG;
+    var mime = guessImageMime_(iconSrc);
+    var manifest = {
+      name: state.title || 'POS Kasir Sembako',
+      short_name: state.shortName || (state.title || 'POS Sembako').slice(0, 12),
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      background_color: state.themeColor || '#0f766e',
+      theme_color: state.themeColor || '#0f766e',
+      icons: [
+        { src: iconSrc, sizes: '192x192', type: mime, purpose: 'any' },
+        { src: iconSrc, sizes: '512x512', type: mime, purpose: 'maskable' }
+      ]
+    };
+    try{
+      var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      var nextUrl = URL.createObjectURL(blob);
+      manifestLink.setAttribute('href', nextUrl);
+      if(activeManifestUrl){
+        try{ URL.revokeObjectURL(activeManifestUrl); }catch(e){}
+      }
+      activeManifestUrl = nextUrl;
+    }catch(e){}
+  }
+
+  function rasterizeIconToDataUrl_(url, cb){
+    if(!url || url.indexOf('data:image/') === 0) return cb(url || DEFAULT_ICON_SVG);
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function(){
+      try{
+        var c = document.createElement('canvas');
+        c.width = 192; c.height = 192;
+        var ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 192, 192);
+        cb(c.toDataURL('image/png'));
+      }catch(e){ cb(url); }
+    };
+    img.onerror = function(){ cb(url); };
+    img.src = url;
+  }
+
   function applyBranding(cfg, syncToFrame){
     if(!cfg || typeof cfg !== 'object') return;
-    BRAND_STATE.title = cfg.title || BRAND_STATE.title;
-    BRAND_STATE.shortName = cfg.shortName || BRAND_STATE.shortName;
-    BRAND_STATE.themeColor = cfg.themeColor || BRAND_STATE.themeColor;
+    BRAND_STATE.title = String(cfg.title || BRAND_STATE.title).trim();
+    BRAND_STATE.shortName = String(cfg.shortName || BRAND_STATE.title.slice(0, 12) || BRAND_STATE.shortName).trim();
+    BRAND_STATE.themeColor = String(cfg.themeColor || BRAND_STATE.themeColor).trim();
     if(cfg.iconUrl && (cfg.iconUrl.indexOf('data:image/') === 0 || /^https?:\/\//i.test(cfg.iconUrl))){
       BRAND_STATE.iconUrl = cfg.iconUrl;
     }
@@ -381,15 +438,27 @@
 
     var fav = document.getElementById('favIcon');
     if(fav) fav.href = BRAND_STATE.iconUrl;
+    var appleIco = document.getElementById('appleTouchIcon');
+    if(appleIco) appleIco.href = BRAND_STATE.iconUrl;
 
     var box = document.getElementById('installIconBox');
     if(box) box.innerHTML = '<img src="' + BRAND_STATE.iconUrl + '" alt="Icon">';
 
     document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
-      if(!m.getAttribute('media')) m.setAttribute('content', BRAND_STATE.themeColor);
+      m.setAttribute('content', BRAND_STATE.themeColor);
     });
 
-    try{ localStorage.setItem(BRAND_KEY, JSON.stringify(BRAND_STATE)); }catch(e){}
+    syncDynamicManifest_(BRAND_STATE);
+    rasterizeIconToDataUrl_(BRAND_STATE.iconUrl, function(dataUrl){
+      if(dataUrl && dataUrl !== BRAND_STATE.iconUrl && dataUrl.indexOf('data:image/') === 0){
+        BRAND_STATE.iconUrl = dataUrl;
+        if(fav) fav.href = dataUrl;
+        if(appleIco) appleIco.href = dataUrl;
+        syncDynamicManifest_(BRAND_STATE);
+      }
+      try{ localStorage.setItem(BRAND_KEY, JSON.stringify(BRAND_STATE)); }catch(e){}
+    });
+
     try{ DartBridge.send('DART_CACHE_BOOTSTRAP', { bootstrap: { branding: BRAND_STATE } }); }catch(e){}
 
     if(syncToFrame && frame && frame.contentWindow){
