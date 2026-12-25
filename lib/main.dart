@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -128,6 +130,13 @@ class _PosWebViewPageState extends State<PosWebViewPage>
       )
       ..loadRequest(Uri.parse(_wrapperUrl));
 
+    // Matikan overscroll bounce Android WebView agar tarikan refresh tidak menggeser navigasi
+    if (controller.platform is AndroidWebViewController) {
+      final androidCtrl = controller.platform as AndroidWebViewController;
+      androidCtrl.setOverScrollMode(WebViewOverScrollMode.never);
+      AndroidWebViewController.enableDebugging(false);
+    }
+
     _controller = controller;
     _syncTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -180,7 +189,6 @@ class _PosWebViewPageState extends State<PosWebViewPage>
           break;
 
         case 'DART_CONNECT_BT':
-          _btConnected = true;
           if (decoded['forceNew'] == true) {
             _btDeviceName = 'Thermal 58mm (Baru)';
           }
@@ -353,6 +361,7 @@ class _PosWebViewPageState extends State<PosWebViewPage>
   }
 
   Future<void> _postToWeb(Map<String, dynamic> payload) async {
+    if (!mounted || !_pageLoaded) return;
     final encoded = jsonEncode(payload);
     final js = '''
       (function() {
@@ -367,7 +376,11 @@ class _PosWebViewPageState extends State<PosWebViewPage>
         } catch (e) {}
       })();
     ''';
-    await _controller.runJavaScript(js);
+    try {
+      await _controller.runJavaScript(js);
+    } on PlatformException catch (e) {
+      debugPrint('runJavaScript skipped: ${e.message}');
+    }
   }
 
   @override
